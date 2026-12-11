@@ -1,0 +1,120 @@
+/* Main listing page */
+.listing-page {
+    width: 100%;
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 35px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+    text-align: left;
+}
+
+.listing-page h1 {
+    color: #174c3c;
+    font-size: 32px;
+    margin: 0 0 10px;
+    letter-spacing: normal;
+    font-weight: 700;
+}
+
+.listing-page>p {
+    color: #52615b;
+    margin-bottom: 30px;
+}
+
+/* Form layout */
+.listing-page form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+/* Individual fields */
+.listing-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.listing-page label {
+    font-size: 15px;
+    font-weight: 600;
+    color: #263b32;
+}
+
+.listing-page input,
+.listing-page select,
+.listing-page textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5d0;
+    border-radius: 6px;
+    font-size: 15px;
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    color: #263238;
+}
+
+.listing-page input:focus,
+.listing-page select:focus,
+.listing-page textarea:focus {
+    outline: 2px solid #174c3c;
+    border-color: #174c3c;
+}
+
+.listing-page textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+/* Description takes full width */
+.listing-page .form-group:nth-child(2) {
+    grid-column: 1 / -1;
+}
+
+/* Error messages */
+.listing-page .error {
+    color: #b42318;
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Submit button */
+.listing-page button {
+    grid-column: 1 / -1;
+    padding: 14px;
+    margin-top: 10px;
+    border: none;
+    border-radius: 6px;
+    background: #174c3c;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.listing-page button:hover {
+    background: #22644e;
+}
+
+/* Mobile layout */
+@media (max-width: 600px) {
+    .listing-page {
+        margin: 15px auto;
+        padding: 22px;
+    }
+
+    .listing-page form {
+        grid-template-columns: 1fr;
+    }
+
+    .listing-page .form-group:nth-child(2) {
+        grid-column: auto;
+    }
+
+    .listing-page h1 {
+        font-size: 26px;
+    }
+}
