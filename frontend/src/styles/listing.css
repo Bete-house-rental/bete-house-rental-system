@@ -1,0 +1,158 @@
+/* Main listing page */
+.listing-page {
+    width: calc(100% - 40px);
+    max-width: 950px;
+    margin: 35px auto;
+    padding: 36px 40px;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07);
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.listing-page * {
+    box-sizing: border-box;
+}
+
+/* Heading and introduction */
+.listing-page h1 {
+    color: #174c3c;
+    font-size: 30px;
+    line-height: 1.3;
+    margin: 0 0 8px;
+    font-weight: 700;
+}
+
+.listing-page>p {
+    color: #52615b;
+    font-size: 15px;
+    margin: 0 0 28px;
+    line-height: 1.5;
+}
+
+/* Form layout */
+.listing-page form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    row-gap: 20px;
+}
+
+/* Individual fields */
+.listing-page .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.listing-page label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #263b32;
+}
+
+/* Inputs, dropdowns and text areas */
+.listing-page input,
+.listing-page select,
+.listing-page textarea {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid #cbd5d0;
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: Arial, sans-serif;
+    background: #ffffff;
+    color: #263238;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.listing-page input::placeholder,
+.listing-page textarea::placeholder {
+    color: #59665f;
+    opacity: 1;
+}
+
+.listing-page input:focus,
+.listing-page select:focus,
+.listing-page textarea:focus {
+    outline: 2px solid #174c3c;
+    outline-offset: 1px;
+    border-color: #174c3c;
+}
+
+/* Description takes full width */
+.listing-page .form-group:nth-child(2) {
+    grid-column: 1 / -1;
+}
+
+.listing-page textarea {
+    min-height: 115px;
+    resize: vertical;
+}
+
+/* Error messages */
+.listing-page .error {
+    color: #b42318;
+    font-size: 13px;
+    line-height: 1.4;
+    margin: 0;
+}
+
+/* Submit button */
+.listing-page button {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 48px;
+    padding: 13px 20px;
+    margin-top: 5px;
+    border: none;
+    border-radius: 7px;
+    background: #174c3c;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.listing-page button:hover {
+    background: #22644e;
+}
+
+.listing-page button:focus-visible {
+    outline: 3px solid #174c3c;
+    outline-offset: 3px;
+}
+
+/* Tablet and mobile layout */
+@media (max-width: 650px) {
+    .listing-page {
+        width: calc(100% - 28px);
+        margin: 18px auto;
+        padding: 25px 20px;
+        border-radius: 10px;
+    }
+
+    .listing-page h1 {
+        font-size: 26px;
+    }
+
+    .listing-page form {
+        grid-template-columns: 1fr;
+        row-gap: 17px;
+    }
+
+    .listing-page .form-group:nth-child(2) {
+        grid-column: auto;
+    }
+}
+
+@media (max-width: 380px) {
+    .listing-page {
+        width: calc(100% - 20px);
+        padding: 20px 15px;
+    }
+}
