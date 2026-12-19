@@ -10,10 +10,11 @@ import { BrokerMatcherModal } from './components/BrokerMatcherModal';
 import { PostHouseModal } from './components/PostHouseModal';
 import { Dashboard } from './components/Dashboard';
 import { MessagesPanel } from './components/MessagesPanel';
+import { PasswordRecoveryPanel } from './components/PasswordRecoveryPanel';
 import { t } from './i18n/translations';
 
 const BeteAppContent: React.FC = () => {
-  const { language, currentUser, houses, dataLoading, dataError } = useApp();
+  const { language, currentUser, houses, dataLoading, dataError, passwordRecovery } = useApp();
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
   );
@@ -80,6 +81,8 @@ const BeteAppContent: React.FC = () => {
           <p>{t(language, 'footerScope')}</p>
         </div>
       </footer>
+
+      {passwordRecovery && <PasswordRecoveryPanel />}
 
       {selectedHouse && (
         <HouseDetailModal
