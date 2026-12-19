@@ -102,16 +102,21 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeThread || !draft.trim()) return;
+    if (!activeThread || !draft.trim() || sending) return;
     setSendError('');
     setSending(true);
-    const result = await sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
-    setSending(false);
-    if (!result.ok) {
-      setSendError(result.error || 'Message could not be sent.');
-      return;
+    try {
+      const result = await sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
+      if (!result.ok) {
+        setSendError(result.error || 'Message could not be sent.');
+        return;
+      }
+      setDraft('');
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Message could not be sent.');
+    } finally {
+      setSending(false);
     }
-    setDraft('');
   };
 
   if (!currentUser) return null;
@@ -245,7 +250,8 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700"
+                    disabled={sending || !draft.trim()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" />
                     {t(language, 'sendMessageBtn')}
