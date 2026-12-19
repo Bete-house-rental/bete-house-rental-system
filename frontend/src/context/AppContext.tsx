@@ -102,6 +102,7 @@ interface AppContextValue {
   passwordRecovery: boolean;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
   updatePassword: (password: string) => Promise<ActionResult>;
+  dismissPasswordRecovery: () => void;
   dataLoading: boolean;
   dataError: string | null;
   refreshData: () => Promise<void>;
@@ -341,10 +342,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const updatePassword = useCallback(async (password: string): Promise<ActionResult> => {
     const result = await updateAccountPassword(password);
     if (!result.ok) return { ok: false, error: result.error || 'Could not update your password.' };
-    setPasswordRecovery(false);
     setDataError(null);
     return { ok: true };
   }, []);
+  const dismissPasswordRecovery = useCallback(() => setPasswordRecovery(false), []);
+
   const toggleFollowHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in to follow a listing.' };
     const alreadyFollowing = followedHouseIds.includes(houseId);
@@ -651,6 +653,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     passwordRecovery,
     requestPasswordReset,
     updatePassword,
+    dismissPasswordRecovery,
     dataLoading,
     dataError,
     refreshData,
@@ -673,7 +676,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
-    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dataLoading, dataError, refreshData, login, register, logout,
+    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
