@@ -113,7 +113,7 @@ interface AppContextValue {
   createHouse: (payload: CreateHousePayload) => Promise<ActionResult<HouseListing>>;
   updateHouseStatus: (houseId: string, status: ListingStatus) => Promise<ActionResult>;
   updateHousePrice: (houseId: string, newPrice: number) => Promise<ActionResult>;
-  updateHouse: (houseId: string, updates: Partial<Pick<HouseListing, 'title' | 'description' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>) => Promise<ActionResult>;
+  updateHouse: (houseId: string, updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>) => Promise<ActionResult>;
   deleteHouse: (houseId: string) => Promise<ActionResult>;
   updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
   getUserById: (id: string) => User | undefined;
@@ -457,7 +457,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<ActionResult> => {
     const payload: Record<string, unknown> = {};
     const columns: [keyof typeof updates, string][] = [
-      ['title', 'title'], ['description', 'description'], ['address', 'address'],
+      ['title', 'title'], ['titleAm', 'title_am'], ['description', 'description'], ['descriptionAm', 'description_am'], ['address', 'address'],
       ['subCity', 'sub_city'], ['neighborhood', 'neighborhood'], ['priceMonthly', 'price_monthly'],
       ['furnished', 'furnished'], ['isGuestHouse', 'is_guest_house'], ['bedrooms', 'bedrooms'],
       ['bathrooms', 'bathrooms'], ['areaSqm', 'area_sqm'],
