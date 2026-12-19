@@ -1,25 +1,167 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+  --page: #f6f4ed;
+  --surface: #fffefa;
+  --surface-muted: #eeece3;
+  --surface-hover: #e8e6dc;
+  --text: #242a25;
+  --text-muted: #687168;
+  --border: #e4e1d6;
+  --accent: #315b46;
+  --accent-strong: #264936;
+  --accent-soft: #e8efe8;
+  --accent-text: #315b46;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #171d19;
+  --surface: #202923;
+  --surface-muted: #29342d;
+  --surface-hover: #334037;
+  --text: #edf2eb;
+  --text-muted: #a8b4a8;
+  --border: #3a483d;
+  --accent: #8ab99a;
+  --accent-strong: #a4cdb0;
+  --accent-soft: #2b4032;
+  --accent-text: #a4cdb0;
+}
+
 @layer base {
   body {
     font-family: 'Plus Jakarta Sans', 'Noto Sans Ethiopic', system-ui, -apple-system, sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--page);
+    color: var(--text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  button, input, textarea, select {
+    font: inherit;
   }
 }
 
-/* Custom subtle scrollbars for light theme */
+/* Existing Tailwind slate and teal utilities now use BETE's warm ivory + evergreen palette. */
+@layer utilities {
+  .bg-slate-50 { background-color: var(--page); }
+  .bg-slate-100 { background-color: var(--surface-muted); }
+  .bg-white { background-color: var(--surface); }
+  .text-slate-900, .text-slate-800 { color: var(--text); }
+  .text-slate-700, .text-slate-600, .text-slate-500 { color: var(--text-muted); }
+  .border-slate-100, .border-slate-200, .border-slate-300 { border-color: var(--border); }
+  .bg-teal-50 { background-color: var(--accent-soft); }
+  .bg-teal-600, .bg-teal-700 { background-color: var(--accent); }
+  .text-teal-600, .text-teal-700, .text-teal-800 { color: var(--accent-text); }
+  .border-teal-200, .border-teal-300 { border-color: var(--border); }
+}
+
+/* Dark theme coverage for the utility classes used throughout the existing screens and dialogs. */
+:root[data-theme='dark'] #root,
+:root[data-theme='dark'] #root > div {
+  background-color: var(--page);
+  color: var(--text);
+}
+
+:root[data-theme='dark'] .bg-white,
+:root[data-theme='dark'] [class*='bg-white/'] {
+  background-color: var(--surface);
+}
+
+:root[data-theme='dark'] .bg-slate-50,
+:root[data-theme='dark'] .bg-slate-100 {
+  background-color: var(--surface-muted);
+}
+
+:root[data-theme='dark'] .text-slate-900,
+:root[data-theme='dark'] .text-slate-800,
+:root[data-theme='dark'] .text-slate-700,
+:root[data-theme='dark'] .text-slate-600 {
+  color: var(--text);
+}
+
+:root[data-theme='dark'] .text-slate-500 {
+  color: var(--text-muted);
+}
+
+:root[data-theme='dark'] .border-slate-100,
+:root[data-theme='dark'] .border-slate-200,
+:root[data-theme='dark'] .border-slate-300 {
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] .bg-teal-50,
+:root[data-theme='dark'] [class*='bg-teal-50/'] {
+  background-color: var(--accent-soft);
+}
+
+:root[data-theme='dark'] .bg-teal-600,
+:root[data-theme='dark'] .bg-teal-700 {
+  background-color: var(--accent);
+  color: #142219;
+}
+
+:root[data-theme='dark'] .text-teal-600,
+:root[data-theme='dark'] .text-teal-700,
+:root[data-theme='dark'] .text-teal-800 {
+  color: var(--accent-text);
+}
+
+:root[data-theme='dark'] .border-teal-200,
+:root[data-theme='dark'] .border-teal-300 {
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+:root[data-theme='dark'] input::placeholder,
+:root[data-theme='dark'] textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* Preserve readable contrast for semantic warning and status surfaces. */
+:root[data-theme='dark'] [class*='bg-amber-50'],
+:root[data-theme='dark'] [class*='bg-rose-50'],
+:root[data-theme='dark'] [class*='bg-red-50'],
+:root[data-theme='dark'] [class*='bg-emerald-50'] {
+  filter: brightness(.78) saturate(.9);
+}
+
+:root[data-theme='dark'] [class*='text-amber-900'],
+:root[data-theme='dark'] [class*='text-rose-900'],
+:root[data-theme='dark'] [class*='text-red-900'],
+:root[data-theme='dark'] [class*='text-emerald-900'] {
+  color: #f1d8a4;
+}
+
+/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--surface-muted);
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #aab3a8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #829184;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
