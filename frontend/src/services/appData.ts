@@ -160,7 +160,7 @@ export async function searchHouseListings(
   }
 
   let query = supabase.from('houses').select('*');
-  const term = filters.query.trim().replace(/[,%()]/g, ' ').replace(/\\s+/g, ' ');
+  const term = filters.query.trim().replace(/[,%()]/g, ' ').replace(/\s+/g, ' ');
   if (term) {
     query = query.or(
       'title.ilike.%' + term + '%,title_am.ilike.%' + term +
