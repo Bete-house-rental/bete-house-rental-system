@@ -6,10 +6,13 @@ import {
   HouseListing,
   Language,
   ListingStatus,
+  OwnerType,
   RentalRequest,
   SearchFilters,
   User,
   UserRole,
+  isBroker,
+  isLandlord,
 } from '../types';
 import {
   SEED_BROKER_REQUESTS,
@@ -19,6 +22,13 @@ import {
   SEED_RENTAL_REQUESTS,
   SEED_USERS,
 } from '../data/seedData';
+import {
+  loginWithSupabase,
+  logoutFromSupabase,
+  registerWithSupabase,
+  restoreSessionUser,
+  subscribeToAuthChanges,
+} from '../services/auth';
 
 const STORAGE_KEY = 'bete_rental_store_v1';
 
@@ -30,15 +40,55 @@ interface PersistedState {
   messages: ChatMessage[];
   notifications: AppNotification[];
   followedHouseIds: Record<string, string[]>;
-  currentUserId: string | null;
   language: Language;
+}
+
+function sanitizeCachedUser(raw: Record<string, unknown>): User {
+  const { password: _removedPassword, ...rest } = raw;
+  void _removedPassword;
+  const rawRole = rest.role;
+  const rawOwnerType = rest.ownerType;
+  let role: UserRole = 'client';
+  let ownerType: OwnerType | undefined;
+
+  if (rawRole === 'broker') {
+    role = 'owner';
+    ownerType = 'broker';
+  } else if (rawRole === 'owner') {
+    role = 'owner';
+    ownerType = rawOwnerType === 'broker' ? 'broker' : 'landlord';
+  }
+
+  return {
+    ...(rest as unknown as User),
+    role,
+    ownerType,
+  };
 }
 
 function loadInitialState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw) as PersistedState;
+      const parsed = JSON.parse(raw) as Partial<PersistedState> & {
+        users?: Record<string, unknown>[];
+        currentUserId?: unknown;
+      };
+      const sanitizedUsers = Array.isArray(parsed.users)
+        ? parsed.users.map((u) => sanitizeCachedUser(u))
+        : SEED_USERS;
+      return {
+        users: sanitizedUsers,
+        houses: parsed.houses || SEED_HOUSES,
+        rentalRequests: parsed.rentalRequests || SEED_RENTAL_REQUESTS,
+        brokerRequests: parsed.brokerRequests || SEED_BROKER_REQUESTS,
+        messages: parsed.messages || SEED_MESSAGES,
+        notifications: parsed.notifications || SEED_NOTIFICATIONS,
+        followedHouseIds: parsed.followedHouseIds || {
+          'client-1': ['house-1', 'house-4'],
+        },
+        language: parsed.language === 'am' ? 'am' : 'en',
+      };
     }
   } catch {
     // Fallback to seed data
@@ -53,13 +103,13 @@ function loadInitialState(): PersistedState {
     followedHouseIds: {
       'client-1': ['house-1', 'house-4'],
     },
-    currentUserId: null,
     language: 'en',
   };
 }
 
 export interface RegisterPayload {
   role: UserRole;
+  ownerType?: OwnerType;
   name: string;
   email: string;
   phone: string;
@@ -78,9 +128,11 @@ export interface RegisterPayload {
   specialization?: string;
   allowDirectText?: boolean;
   bio?: string;
-  // Owner
+  // Landlord
   ownerSubCity?: string;
   ownerRentEstimate?: number;
+  // Security questions (3 distinct questions required)
+  securityQuestions: { questionId: string; answer: string }[];
 }
 
 export interface CreateHousePayload {
@@ -121,11 +173,13 @@ interface AppContextValue {
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
 
-  // Auth
-  login: (email: string, password: string) => { ok: boolean; error?: string };
-  demoLogin: (role: UserRole) => void;
-  register: (payload: RegisterPayload) => { ok: boolean; user?: User; error?: string };
-  logout: () => void;
+  // Auth (backed by Supabase Auth)
+  authLoading: boolean;
+  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  register: (
+    payload: RegisterPayload
+  ) => Promise<{ ok: boolean; user?: User; error?: string; warning?: string }>;
+  logout: () => Promise<void>;
 
   // Houses
   toggleFollowHouse: (houseId: string) => void;
@@ -179,6 +233,8 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
 
   useEffect(() => {
@@ -189,7 +245,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state]);
 
-  const currentUser = state.users.find((u) => u.id === state.currentUserId) ?? null;
+  const upsertUser = (user: User) => {
+    setState((prev) => {
+      const exists = prev.users.some((u) => u.id === user.id);
+      const nextUsers = exists
+        ? prev.users.map((u) => (u.id === user.id ? { ...u, ...user } : u))
+        : [...prev.users, user];
+      return { ...prev, users: nextUsers };
+    });
+  };
+
+  useEffect(() => {
+    let active = true;
+
+    restoreSessionUser()
+      .then((user) => {
+        if (!active) return;
+        setCurrentUser(user);
+        if (user) upsertUser(user);
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    const unsubscribe = subscribeToAuthChanges((user) => {
+      if (!active) return;
+      setCurrentUser(user);
+      if (user) upsertUser(user);
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   const toggleLanguage = () => {
     setState((prev) => ({
@@ -204,98 +294,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const resetFilters = () => setFilters(DEFAULT_FILTERS);
 
-  const getUserById = (id: string) => state.users.find((u) => u.id === id);
+  const getUserById = (id: string) => {
+    if (currentUser?.id === id) return currentUser;
+    return state.users.find((u) => u.id === id);
+  };
 
-  const login = (email: string, password: string) => {
-    const found = state.users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (!found) {
-      return { ok: false, error: 'Invalid email or password.' };
+  const login = async (email: string, password: string) => {
+    const res = await loginWithSupabase(email, password);
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || 'Invalid email or password.' };
     }
-    setState((prev) => ({ ...prev, currentUserId: found.id }));
+    setCurrentUser(res.data);
+    upsertUser(res.data);
     return { ok: true };
   };
 
-  const demoLogin = (role: UserRole) => {
-    const demoUser = state.users.find((u) => u.role === role);
-    if (demoUser) {
-      setState((prev) => ({ ...prev, currentUserId: demoUser.id }));
+  const register = async (payload: RegisterPayload) => {
+    const res = await registerWithSupabase(payload);
+    if (!res.ok || !res.data) {
+      return { ok: false, error: res.error || 'Registration failed.' };
     }
+    setCurrentUser(res.data);
+    upsertUser(res.data);
+    return { ok: true, user: res.data, warning: res.warning };
   };
 
-  const register = (payload: RegisterPayload) => {
-    const exists = state.users.some(
-      (u) => u.email.toLowerCase() === payload.email.trim().toLowerCase()
-    );
-    if (exists) {
-      return { ok: false, error: 'An account with this email already exists.' };
-    }
-
-    if (payload.role === 'broker') {
-      const lic = (payload.licenseNumber || '').trim().toUpperCase();
-      if (!(lic.startsWith('AA-BRK') || lic.startsWith('BRK-')) || lic.length < 6) {
-        return {
-          ok: false,
-          error:
-            'Broker license check failed. Enter an authorized license (e.g. AA-BRK-2026-1042 or BRK-XXXX).',
-        };
-      }
-    }
-
-    const newUser: User = {
-      id: `${payload.role}-${Date.now()}`,
-      role: payload.role,
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      phone: payload.phone.trim(),
-      password: payload.password,
-      createdAt: new Date().toISOString(),
-      ...(payload.role === 'client'
-        ? {
-            phonePrivate: Boolean(payload.phonePrivate),
-            preferredSubCity: payload.preferredSubCity || 'Bole',
-            budgetMax: payload.budgetMax || 50000,
-            preferredFurnished: payload.preferredFurnished || 'any',
-            preferredDuration: payload.preferredDuration || 'flexible',
-            householdSize: payload.householdSize || '1-2 people',
-          }
-        : {}),
-      ...(payload.role === 'broker'
-        ? {
-            licenseNumber: (payload.licenseNumber || '').trim().toUpperCase(),
-            licenseAuthority: payload.licenseAuthority || 'Addis Ababa Trade & Industry Bureau',
-            isLicensedVerified: true,
-            operatingSubCities:
-              payload.operatingSubCities && payload.operatingSubCities.length > 0
-                ? payload.operatingSubCities
-                : ['Bole', 'Yeka'],
-            specialization: payload.specialization || 'Residential & Apartments',
-            allowDirectText: payload.allowDirectText ?? true,
-            bio: payload.bio || 'Licensed Addis Ababa real estate broker on Bete.',
-            clientOwnerIds: [],
-          }
-        : {}),
-      ...(payload.role === 'owner'
-        ? {
-            ownerSubCity: payload.ownerSubCity || 'Bole',
-            ownerRentEstimate: payload.ownerRentEstimate || 35000,
-            connectedBrokerIds: [],
-          }
-        : {}),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-      currentUserId: newUser.id,
-    }));
-
-    return { ok: true, user: newUser };
-  };
-
-  const logout = () => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
+  const logout = async () => {
+    await logoutFromSupabase();
+    setCurrentUser(null);
   };
 
   const toggleFollowHouse = (houseId: string) => {
@@ -317,11 +343,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const createHouse = (payload: CreateHousePayload) => {
-    if (!currentUser || (currentUser.role !== 'broker' && currentUser.role !== 'owner')) {
-      return { ok: false, error: 'Only verified brokers or house owners can post houses.' };
+    if (!currentUser || (!isBroker(currentUser) && !isLandlord(currentUser))) {
+      return { ok: false, error: 'Only brokers or landlords can post houses.' };
     }
 
-    if (currentUser.role === 'owner') {
+    if (isLandlord(currentUser)) {
       const existingCount = state.houses.filter((h) => h.postedById === currentUser.id).length;
       if (existingCount >= 1) {
         return {
@@ -361,7 +387,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         payload.googleMapsUrl.trim() ||
         `https://www.google.com/maps?q=${payload.mapLat},${payload.mapLng}`,
       postedById: currentUser.id,
-      postedByRole: currentUser.role,
+      postedByRole: isBroker(currentUser) ? 'broker' : 'owner',
       ownerClientId: payload.ownerClientId,
       updatedAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
@@ -554,8 +580,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     propertyType: string,
     notes: string
   ) => {
-    if (!currentUser || currentUser.role !== 'owner') {
-      return { ok: false, error: 'Only house owners can request broker representation.' };
+    if (!currentUser || !isLandlord(currentUser)) {
+      return { ok: false, error: 'Only landlords can request broker representation.' };
     }
     const req: BrokerMatchRequest = {
       id: `breq-${Date.now()}`,
@@ -731,8 +757,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         filters,
         setFilters,
         resetFilters,
+        authLoading,
         login,
-        demoLogin,
         register,
         logout,
         toggleFollowHouse,
