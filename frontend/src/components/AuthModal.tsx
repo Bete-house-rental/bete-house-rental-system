@@ -79,6 +79,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       onAuthSuccess();
       onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed.');
     } finally {
       setSubmitting(false);
     }
@@ -96,64 +98,46 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSuccessMessage('');
     if (!selectedRole) return;
     setSubmitting(true);
-    const res = await register({  const handleSignupSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    if (!selectedRole) return;
-
-    if (selectedRole === 'broker' && !licenseVerifiedStep) {
-      setError(t(language, 'brokerVerifyError'));
-      return;
+    try {
+      const res = await register({
+        role: selectedRole,
+        name,
+        email,
+        phone,
+        password,
+        phonePrivate,
+        preferredSubCity,
+        budgetMax: Number(budgetMax) || 40000,
+        preferredFurnished,
+        preferredDuration,
+        householdSize,
+        licenseNumber,
+        licenseAuthority,
+        operatingSubCities,
+        specialization,
+        allowDirectText,
+        bio,
+        ownerSubCity,
+        ownerRentEstimate: Number(ownerRentEstimate) || 35000,
+      });
+      if (!res.ok) {
+        setError(res.error || 'Registration failed');
+        return;
+      }
+      if (res.requiresEmailConfirmation) {
+        setSuccessMessage('Your account has been created. Check your email to confirm it, then sign in.');
+        setMode('login');
+        setLoginEmail(email);
+        return;
+      }
+      onClose();
+      if (selectedRole === 'owner') onOwnerSignedUp();
+      else onAuthSuccess();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Registration failed.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const res = register({
-      role: selectedRole,
-      name,
-      email,
-      phone,
-      password,
-      phonePrivate,
-      preferredSubCity,
-      budgetMax: Number(budgetMax) || 40000,
-      preferredFurnished,
-      preferredDuration,
-      householdSize,
-      licenseNumber,
-      licenseAuthority,
-      operatingSubCities,
-      specialization,
-      allowDirectText,
-      bio,
-      ownerSubCity,
-      ownerRentEstimate: Number(ownerRentEstimate) || 35000,
-    });
-
-    if (!res.ok) {
-      setError(res.error || 'Registration failed');
-      return;
-    }
-
-    onClose();
-    if (selectedRole === 'owner') {
-      onOwnerSignedUp();
-    } else {
-      onAuthSuccess();
-    }
-    });
-    setSubmitting(false);
-    if (!res.ok) {
-      setError(res.error || 'Registration failed');
-      return;
-    }
-    if (res.requiresEmailConfirmation) {
-      setSuccessMessage('Your account has been created. Check your email to confirm it, then sign in.');
-      setMode('login');
-      setLoginEmail(email);
-      return;
-    }
-    onClose();
-    if (selectedRole === 'owner') onOwnerSignedUp();
-    else onAuthSuccess();
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-xs sm:p-6">
@@ -198,6 +182,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         <div className="overflow-y-auto p-6">
+          {successMessage && <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-semibold text-emerald-700">{successMessage}</div>}
           {error && (
             <div className="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">
               <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
@@ -243,7 +228,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   type="submit"
                   className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
                 >
-                  {t(language, 'login')}
+                  {submitting ? 'Please wait…' : t(language, 'login')}
                 </button>
               </form>
 
