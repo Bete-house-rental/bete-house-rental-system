@@ -28,7 +28,7 @@ const EMPTY_FILTERS: SearchFilters = {
   minPrice: '',
   maxPrice: '',
   duration: 'all',
-  status: 'all',
+  status: 'available',
 };
 
 interface SearchAndBrowseProps {
