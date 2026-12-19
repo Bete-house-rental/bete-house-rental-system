@@ -2,6 +2,7 @@ import React from 'react';
 import { Building2, MapPin, MessageSquare, Phone, ShieldCheck, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SUB_CITY_AM, t } from '../i18n/translations';
+import { isBroker, isLandlord } from '../types';
 
 interface BrokersDirectoryProps {
   onOpenMatcher: () => void;
@@ -15,7 +16,7 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
   onOpenMessages,
 }) => {
   const { language, users, houses, currentUser } = useApp();
-  const brokers = users.filter((u) => u.role === 'broker' && u.isLicensedVerified);
+  const brokers = users.filter((u) => isBroker(u) && u.isLicensedVerified);
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
@@ -100,7 +101,7 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
                     onClick={() => {
                       if (!currentUser) {
                         onOpenAuth('login');
-                      } else if (currentUser.role === 'owner') {
+                      } else if (isLandlord(currentUser)) {
                         onOpenMatcher();
                       } else {
                         onOpenMessages(`broker:${currentUser.id}:${broker.id}`);

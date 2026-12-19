@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isBroker } from '../types';
 import { t } from '../i18n/translations';
 
 interface NavbarProps {
@@ -24,13 +25,30 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
   const { language, toggleLanguage, currentUser, logout, notifications, markAllNotificationsRead } =
     useApp();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      const result = await logout();
+      if (!result.ok) {
+        setLogoutError(result.error || 'Could not log out. Please try again.');
+        return;
+      }
+      onNavigate('browse');
+    } catch (error) {
+      setLogoutError(
+        error instanceof Error ? error.message : 'Could not log out. Please try again.'
+      );
+    }
+  };
 
   const roleBadgeLabel =
     currentUser?.role === 'client'
       ? t(language, 'roleBadgeClient')
-      : currentUser?.role === 'broker'
+      : isBroker(currentUser)
       ? t(language, 'roleBadgeBroker')
       : t(language, 'roleBadgeOwner');
 
@@ -203,16 +221,18 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
               </button>
 
               <button
-                onClick={() => {
-                  logout();
-                  onNavigate('browse');
-                }}
+                onClick={handleLogout}
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
                 title={t(language, 'logout')}
               >
                 <LogOut className="h-4 w-4" />
                 <span className="hidden lg:inline">{t(language, 'logout')}</span>
               </button>
+              {logoutError && (
+                <span role="alert" className="max-w-40 text-xs font-medium text-rose-700">
+                  {logoutError}
+                </span>
+              )}
             </>
           ) : (
             <>

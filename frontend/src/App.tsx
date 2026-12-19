@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { HouseListing } from './types';
+import { HouseListing, User, isLandlord } from './types';
 import { Navbar } from './components/Navbar';
 import { SearchAndBrowse } from './components/SearchAndBrowse';
 import { HouseDetailModal } from './components/HouseDetailModal';
@@ -26,6 +26,11 @@ const BeteAppContent: React.FC = () => {
   const handleOpenMessages = (threadKey?: string) => {
     setActiveThreadKey(threadKey);
     setActiveView('messages');
+  };
+
+  const handleAuthSuccess = (user: User) => {
+    setActiveView(user.role === 'client' ? 'browse' : 'dashboard');
+    if (isLandlord(user)) setShowMatcher(true);
   };
 
   return (
@@ -89,11 +94,7 @@ const BeteAppContent: React.FC = () => {
         <AuthModal
           initialMode={authModalMode}
           onClose={() => setAuthModalMode(null)}
-          onOwnerSignedUp={() => {
-            setActiveView('dashboard');
-            setShowMatcher(true);
-          }}
-          onAuthSuccess={() => setActiveView('dashboard')}
+          onAuthSuccess={handleAuthSuccess}
         />
       )}
 
