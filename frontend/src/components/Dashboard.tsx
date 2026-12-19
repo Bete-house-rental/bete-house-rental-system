@@ -25,6 +25,7 @@ import { ProfileSettingsModal } from './ProfileSettingsModal';
 import { EditHouseModal } from './EditHouseModal';
 
 interface DashboardProps {
+  onBrowse: () => void;
   onSelectHouse: (house: HouseListing) => void;
   onOpenPostHouse: () => void;
   onOpenMatcher: () => void;
@@ -32,6 +33,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
+  onBrowse,
   onSelectHouse,
   onOpenPostHouse,
   onOpenMatcher,
@@ -85,9 +87,55 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const canPostListing = currentUser.role === 'owner' ? myListings.length < 1 : currentUser.isLicensedVerified === true;
 
+  const dashboardSummary = currentUser.role === 'client'
+    ? [
+        { label: 'Saved homes', value: followedHouses.length, detail: 'Properties you are keeping an eye on' },
+        { label: 'Rental requests', value: mySentRentalReqs.length, detail: 'Your submitted rental enquiries' },
+        { label: 'Unread updates', value: notifications.filter((item) => !item.read).length, detail: 'New activity on your account' },
+      ]
+    : currentUser.role === 'owner'
+    ? [
+        { label: 'My listings', value: myListings.length, detail: 'Properties you manage' },
+        { label: 'Rental enquiries', value: incomingRentalReqs.length, detail: 'Requests from prospective tenants' },
+        { label: 'Broker connections', value: myOwnerBrokerReqs.filter((item) => item.status === 'accepted').length, detail: 'Accepted broker relationships' },
+      ]
+    : [
+        { label: 'Managed listings', value: myListings.length, detail: 'Properties posted by your account' },
+        { label: 'Owner enquiries', value: incomingBrokerReqs.filter((item) => item.status === 'pending').length, detail: 'Requests waiting for your response' },
+        { label: 'Connected owners', value: acceptedOwnerClients.length, detail: 'Owners you currently represent' },
+      ];
+
+  const dashboardIntro = currentUser.role === 'client'
+    ? 'Find a place that feels like home. Keep track of saved properties and the rental conversations you have started.'
+    : currentUser.role === 'owner'
+    ? 'Manage your property, respond to prospective tenants, and build trusted connections with verified brokers.'
+    : 'Manage your property portfolio, review owner enquiries, and stay on top of your client relationships.';
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
-      {actionError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{actionError}</div>}
+      {actionError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{actionError}</div>}
+
+      <section aria-label="Dashboard overview" className="space-y-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
+            {currentUser.role === 'client' ? 'Your rental space' : currentUser.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
+          </p>
+          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
+            {language === 'am' ? 'እንኳን ደህና መጡ' : 'Welcome back'}, {currentUser.name.split(' ')[0]}
+          </h2>
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{dashboardIntro}</p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {dashboardSummary.map((item) => (
+            <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <p className="text-xs font-semibold text-slate-500">{item.label}</p>
+              <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">{item.value}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{item.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       {/* Top Role Summary Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
         <div>
@@ -119,6 +167,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          {currentUser.role === 'client' && (
+            <button onClick={onBrowse} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700">
+              <Home className="h-4 w-4" /> Browse homes
+            </button>
+          )}
           <button onClick={() => setProfileOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit profile</button>
           {currentUser.role === 'owner' && (
             <button
