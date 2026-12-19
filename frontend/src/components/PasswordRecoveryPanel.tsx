@@ -3,7 +3,7 @@ import { LockKeyhole } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const PasswordRecoveryPanel: React.FC = () => {
-  const { updatePassword } = useApp();
+  const { updatePassword, dismissPasswordRecovery } = useApp();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -45,6 +45,7 @@ export const PasswordRecoveryPanel: React.FC = () => {
         {success ? (
           <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
             Your password has been updated. You can continue using Bete.
+            <button type="button" onClick={dismissPasswordRecovery} className="mt-4 block w-full rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-teal-700">Continue to Bete</button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="mt-5 space-y-4">
