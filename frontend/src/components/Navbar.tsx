@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isBroker } from '../types';
 import { t } from '../i18n/translations';
 
 interface NavbarProps {
@@ -30,7 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
   const roleBadgeLabel =
     currentUser?.role === 'client'
       ? t(language, 'roleBadgeClient')
-      : currentUser?.role === 'broker'
+      : isBroker(currentUser)
       ? t(language, 'roleBadgeBroker')
       : t(language, 'roleBadgeOwner');
 

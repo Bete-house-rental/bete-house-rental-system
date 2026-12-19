@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Lock, MessageSquare, Phone, Send, ShieldCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isBroker } from '../types';
 import { t } from '../i18n/translations';
 
 interface MessagesPanelProps {
@@ -165,7 +166,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                       <h3 className="text-sm font-extrabold text-slate-900">
                         {otherUser.name}
                       </h3>
-                      {otherUser.role === 'broker' && (
+                      {isBroker(otherUser) && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 border border-teal-200">
                           <ShieldCheck className="h-3 w-3" />
                           {otherUser.licenseNumber}

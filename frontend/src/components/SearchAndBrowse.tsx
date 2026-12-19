@@ -14,7 +14,7 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import { HouseListing } from '../types';
+import { HouseListing, isBroker } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
 import { StatusBadge } from './StatusBadge';
@@ -63,7 +63,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
     });
   }, [houses, filters]);
 
-  const verifiedBrokerCount = users.filter((u) => u.role === 'broker' && u.isLicensedVerified).length;
+  const verifiedBrokerCount = users.filter((u) => isBroker(u) && u.isLicensedVerified).length;
   const availableCount = houses.filter((h) => h.status === 'available').length;
 
   return (

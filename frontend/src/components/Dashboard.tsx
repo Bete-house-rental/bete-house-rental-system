@@ -16,7 +16,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { HouseListing, ListingStatus } from '../types';
+import { HouseListing, ListingStatus, isBroker, isLandlord } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITY_AM, t } from '../i18n/translations';
 import { StatusBadge } from './StatusBadge';
@@ -65,11 +65,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const myOwnerBrokerReqs = brokerRequests.filter((b) => b.ownerId === currentUser.id);
 
   const acceptedOwnerClients =
-    currentUser.role === 'broker'
+    isBroker(currentUser)
       ? users.filter((u) => (currentUser.clientOwnerIds || []).includes(u.id))
       : [];
 
-  const ownerCanPostMore = currentUser.role === 'owner' ? myListings.length < 1 : true;
+  const ownerCanPostMore = isBroker(currentUser)
+    ? true
+    : isLandlord(currentUser)
+    ? myListings.length < 1
+    : true;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
@@ -80,11 +84,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 border border-teal-200">
               {currentUser.role === 'client'
                 ? t(language, 'roleBadgeClient')
-                : currentUser.role === 'broker'
+                : isBroker(currentUser)
                 ? t(language, 'roleBadgeBroker')
                 : t(language, 'roleBadgeOwner')}
             </span>
-            {currentUser.role === 'broker' && currentUser.licenseNumber && (
+            {isBroker(currentUser) && currentUser.licenseNumber && (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 {currentUser.licenseNumber}
@@ -104,7 +108,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {currentUser.role === 'owner' && (
+          {isLandlord(currentUser) && (
             <button
               onClick={onOpenMatcher}
               className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-bold text-teal-700 hover:bg-teal-100"
@@ -114,7 +118,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
           )}
 
-          {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
+          {(isBroker(currentUser) || isLandlord(currentUser)) && (
             <button
               onClick={onOpenPostHouse}
               disabled={!ownerCanPostMore}
@@ -132,7 +136,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </div>
 
       {/* Owner 1-House Quota Info Banner */}
-      {currentUser.role === 'owner' && (
+      {isLandlord(currentUser) && (
         <div
           className={`flex flex-col justify-between gap-2 rounded-2xl border p-4 sm:flex-row sm:items-center ${
             myListings.length >= 1
@@ -161,7 +165,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER / OWNER: MY LISTINGS + STATUS MANAGEMENT */}
-      {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
+      {(isBroker(currentUser) || isLandlord(currentUser)) && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -282,7 +286,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER: INCOMING HOUSE OWNER REQUESTS & ACCEPTED CLIENTS */}
-      {currentUser.role === 'broker' && (
+      {isBroker(currentUser) && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -389,7 +393,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* OWNER: SENT BROKER REQUESTS */}
-      {currentUser.role === 'owner' && (
+      {isLandlord(currentUser) && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -441,7 +445,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER / OWNER: INCOMING CLIENT RENTAL REQUESTS */}
-      {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
+      {(isBroker(currentUser) || isLandlord(currentUser)) && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
             <MessageSquare className="h-5 w-5 text-teal-600" />

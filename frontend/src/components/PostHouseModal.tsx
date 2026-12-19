@@ -8,7 +8,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { StayDuration } from '../types';
+import { StayDuration, isBroker, isLandlord } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
 
@@ -36,7 +36,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
   const ownerPostedCount = currentUser
     ? houses.filter((h) => h.postedById === currentUser.id).length
     : 0;
-  const isOwnerLimitReached = currentUser?.role === 'owner' && ownerPostedCount >= 1;
+  const isOwnerLimitReached = isLandlord(currentUser) && ownerPostedCount >= 1;
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -61,7 +61,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
   const [error, setError] = useState('');
 
   const brokerClients =
-    currentUser?.role === 'broker'
+    currentUser && isBroker(currentUser)
       ? users.filter((u) => (currentUser.clientOwnerIds || []).includes(u.id))
       : [];
 

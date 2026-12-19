@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, MapPin, MessageSquare, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isBroker } from '../types';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
 
 interface BrokerMatcherModalProps {
@@ -24,7 +25,7 @@ export const BrokerMatcherModal: React.FC<BrokerMatcherModalProps> = ({
   const [notes, setNotes] = useState('');
 
   const matchedBrokers = useMemo(() => {
-    const brokers = users.filter((u) => u.role === 'broker' && u.isLicensedVerified);
+    const brokers = users.filter((u) => isBroker(u) && u.isLicensedVerified);
     return brokers
       .map((b) => {
         let score = 0;

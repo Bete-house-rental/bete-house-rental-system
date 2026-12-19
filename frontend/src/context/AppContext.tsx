@@ -43,8 +43,9 @@ interface PersistedState {
   language: Language;
 }
 
-function sanitizeCachedUser(raw: Record<string, unknown>): User {
-  const { password: _removedPassword, ...rest } = raw;
+function sanitizeCachedUser(raw: Record<string, unknown> | User): User {
+  const rawRecord = raw as unknown as Record<string, unknown>;
+  const { password: _removedPassword, ...rest } = rawRecord;
   void _removedPassword;
   const rawRole = rest.role;
   const rawOwnerType = rest.ownerType;
