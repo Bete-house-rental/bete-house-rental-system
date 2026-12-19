@@ -15,16 +15,12 @@ export interface User {
   /** Passwords are handled by Supabase Auth and are never stored on profile objects. */
   password?: string;
   createdAt: string;
-
-  // Client (Tenant) fields
   phonePrivate?: boolean;
   preferredSubCity?: string;
   budgetMax?: number;
   preferredFurnished?: 'any' | 'furnished' | 'unfurnished';
   preferredDuration?: StayDuration;
   householdSize?: string;
-
-  // Broker fields
   licenseNumber?: string;
   licenseAuthority?: string;
   isLicensedVerified?: boolean;
@@ -34,11 +30,22 @@ export interface User {
   bio?: string;
   commissionNote?: string;
   clientOwnerIds?: string[];
-
-  // House Owner fields
   ownerSubCity?: string;
   ownerRentEstimate?: number;
   connectedBrokerIds?: string[];
+}
+
+/** The only house fields returned to unauthenticated visitors by the database preview view. */
+export interface PublicHousePreview {
+  id: string;
+  images: string[];
+  subCity: string;
+  priceMonthly: number;
+  isGuestHouse: boolean;
+  furnished: boolean;
+  stayDurationNote: StayDuration;
+  status: ListingStatus;
+  createdAt: string;
 }
 
 export interface HouseListing {
