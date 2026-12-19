@@ -20,6 +20,7 @@ import { HouseListing, ListingStatus } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITY_AM, t } from '../i18n/translations';
 import { StatusBadge } from './StatusBadge';
+import { ProfileSettingsModal } from './ProfileSettingsModal';
 
 interface DashboardProps {
   onSelectHouse: (house: HouseListing) => void;
@@ -49,11 +50,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
     updateRentalRequestStatus,
     respondToBrokerRequest,
     markAllNotificationsRead,
+    deleteHouse,
   } = useApp();
 
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState('');
   const [actionError, setActionError] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const runAction = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
     setActionError('');
@@ -113,6 +116,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          <button onClick={() => setProfileOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit profile</button>
           {currentUser.role === 'owner' && (
             <button
               onClick={onOpenMatcher}
@@ -255,7 +259,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                   </div>
 
-                  {/* Status Switcher: Available / Reserved / Not Available (instead of deleting) */}
+                  {/* Listing status and owner-controlled deletion */}
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="mr-1 text-[11px] font-bold text-slate-500">
                       {t(language, 'changeStatusLabel')}
@@ -283,6 +287,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {st.label}
                       </button>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm('Delete this property listing permanently?')) {
+                          void runAction(() => deleteHouse(house.id));
+                        }
+                      }}
+                      className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                    >
+                      Delete listing
+                    </button>
                   </div>
                 </div>
               ))}
@@ -645,6 +660,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
       </div>
-    </section>
+          {profileOpen && <ProfileSettingsModal onClose={() => setProfileOpen(false)} />}
+</section>
   );
 };
