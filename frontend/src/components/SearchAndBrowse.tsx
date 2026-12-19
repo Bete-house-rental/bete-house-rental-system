@@ -248,7 +248,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
               {filters.furnished !== 'all' && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.furnished}</span>}
               {filters.guestHouse !== 'all' && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.guestHouse === 'guest_house' ? 'Guest house' : 'Residential'}</span>}
               {(filters.minPrice || filters.maxPrice) && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.minPrice || '0'} – {filters.maxPrice || 'Any'} ETB</span>}
-              {filters.duration !== 'all' && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.duration.replaceAll('_', ' ')}</span>}
+              {filters.duration !== 'all' && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.duration.replace(/_/g, ' ')}</span>}
               {filters.status !== 'all' && <span className="rounded-full bg-white px-3 py-1.5 ring-1 ring-slate-200">{filters.status}</span>}
               <button onClick={clearFilters} className="inline-flex items-center gap-1 font-bold text-teal-700 hover:text-teal-900"><X className="h-3 w-3" />Clear</button>
             </div>
