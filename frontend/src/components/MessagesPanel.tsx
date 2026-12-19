@@ -237,6 +237,11 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                   })}
                 </div>
 
+                {sendError && (
+                  <p role="alert" className="border-t border-rose-100 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700">
+                    {sendError}
+                  </p>
+                )}
                 <form
                   onSubmit={handleSend}
                   className="flex items-center gap-2 border-t border-slate-200 bg-white p-4"
