@@ -1,6 +1,8 @@
 export type Language = 'en' | 'am';
 
-export type UserRole = 'client' | 'broker' | 'owner';
+export type UserRole = 'client' | 'owner';
+
+export type OwnerType = 'landlord' | 'broker';
 
 export type ListingStatus = 'available' | 'reserved' | 'rented';
 
@@ -9,10 +11,10 @@ export type StayDuration = 'flexible' | 'short' | '6_months' | '1_year_plus';
 export interface User {
   id: string;
   role: UserRole;
+  ownerType?: OwnerType;
   name: string;
   email: string;
   phone: string;
-  password: string;
   createdAt: string;
 
   // Client (Tenant) fields
@@ -132,4 +134,12 @@ export interface SearchFilters {
   maxPrice: string;
   duration: 'all' | StayDuration;
   status: 'all' | ListingStatus;
+}
+
+export function isBroker(user?: Pick<User, 'role' | 'ownerType'> | null): boolean {
+  return Boolean(user && user.role === 'owner' && user.ownerType === 'broker');
+}
+
+export function isLandlord(user?: Pick<User, 'role' | 'ownerType'> | null): boolean {
+  return Boolean(user && user.role === 'owner' && user.ownerType === 'landlord');
 }
