@@ -30,6 +30,10 @@ The frontend also accepts the legacy `VITE_SUPABASE_ANON_KEY` variable. Never pu
 - Confirm a user can only read their own inbox and notifications.
 - Test password reset using a configured redirect URL.
 
-## Current implementation note
+## Application integration status
 
-The original frontend context still contains local demo-state behaviour. Applying database migrations alone does not switch the frontend's authentication, listings, messages, or profile flows to Supabase. Those UI/service integrations and end-to-end tests must be completed before Sprint 1 and Sprint 2 can be considered delivered.
+The frontend now uses Supabase Auth and database-backed services for account registration/login, password recovery, property browsing and management, photo uploads, saved listings, rental requests, broker matching, messaging, profile edits, notifications, and realtime refreshes.
+
+The frontend build is checked by the GitHub Actions workflow in `.github/workflows/frontend-ci.yml`. A successful build confirms TypeScript compilation and the Vite production bundle; it does not replace end-to-end testing against the team's Supabase project.
+
+The SQL scripts above are still a separate setup step. They have not been run automatically by this code branch. Complete the verification checklist after the database and Auth redirect URLs are configured.
