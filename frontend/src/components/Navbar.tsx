@@ -74,17 +74,19 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             {t(language, 'navBrowse')}
           </button>
 
-          <button
-            onClick={() => onNavigate('brokers')}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-              activeView === 'brokers'
-                ? 'bg-teal-50 text-teal-700'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            {t(language, 'navBrokers')}
-          </button>
+          {currentUser && (
+            <button
+              onClick={() => onNavigate('brokers')}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                activeView === 'brokers'
+                  ? 'bg-teal-50 text-teal-700'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {t(language, 'navBrokers')}
+            </button>
+          )}
 
           {currentUser && (
             <>
