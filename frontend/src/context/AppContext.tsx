@@ -453,7 +453,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateHouse = useCallback(async (
     houseId: string,
-    updates: Partial<Pick<HouseListing, 'title' | 'description' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>
+    updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>
   ): Promise<ActionResult> => {
     const payload: Record<string, unknown> = {};
     const columns: [keyof typeof updates, string][] = [
