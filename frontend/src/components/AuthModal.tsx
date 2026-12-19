@@ -27,14 +27,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onOwnerSignedUp,
   onAuthSuccess,
 }) => {
-  const { language, login, demoLogin, register } = useApp();
+  const { language, login, register } = useApp();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   // true once the person picked "Owner" and must now choose Landlord or Broker
   const [ownerPickerOpen, setOwnerPickerOpen] = useState(false);
-  // demo login: true once "Owner" was tapped and Landlord / Broker are shown
-  const [demoOwnerOpen, setDemoOwnerOpen] = useState(false);
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -57,8 +57,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Broker fields
   const [licenseNumber, setLicenseNumber] = useState('');
   const [licenseAuthority, setLicenseAuthority] = useState('Addis Ababa Trade & Industry Bureau');
-  const [licenseCertified, setLicenseCertified] = useState(false);
-  const [licenseVerifiedStep, setLicenseVerifiedStep] = useState(false);
   const [operatingSubCities, setOperatingSubCities] = useState<string[]>(['Bole', 'Yeka']);
   const [allowDirectText, setAllowDirectText] = useState(true);
   const [specialization, setSpecialization] = useState('Residential Homes & Furnished Apartments');
@@ -68,33 +66,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [ownerSubCity, setOwnerSubCity] = useState('Bole');
   const [ownerRentEstimate, setOwnerRentEstimate] = useState('35000');
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = login(loginEmail, loginPassword);
-    if (!res.ok) {
-      setError(res.error || 'Login failed');
-      return;
+    setSuccessMessage('');
+    setSubmitting(true);
+    try {
+      const res = await login(loginEmail, loginPassword);
+      if (!res.ok) {
+        setError(res.error || 'Login failed');
+        return;
+      }
+      onAuthSuccess();
+      onClose();
+    } finally {
+      setSubmitting(false);
     }
-    onAuthSuccess();
-    onClose();
-  };
-
-  const handleDemo = (role: UserRole) => {
-    demoLogin(role);
-    onAuthSuccess();
-    onClose();
-  };
-
-  const handleVerifyLicense = () => {
-    setError('');
-    const lic = licenseNumber.trim().toUpperCase();
-    if (!(lic.startsWith('AA-BRK') || lic.startsWith('BRK-')) || lic.length < 6 || !licenseCertified) {
-      setLicenseVerifiedStep(false);
-      setError(t(language, 'brokerVerifyError'));
-      return;
-    }
-    setLicenseVerifiedStep(true);
   };
 
   const toggleSubCity = (sc: string) => {
@@ -103,7 +90,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     );
   };
 
-  const handleSignupSubmit = (e: React.FormEvent) => {
+  const handleSignupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+    if (!selectedRole) return;
+    setSubmitting(true);
+    const res = await register({  const handleSignupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     if (!selectedRole) return;
@@ -146,8 +139,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } else {
       onAuthSuccess();
     }
+    });
+    setSubmitting(false);
+    if (!res.ok) {
+      setError(res.error || 'Registration failed');
+      return;
+    }
+    if (res.requiresEmailConfirmation) {
+      setSuccessMessage('Your account has been created. Check your email to confirm it, then sign in.');
+      setMode('login');
+      setLoginEmail(email);
+      return;
+    }
+    onClose();
+    if (selectedRole === 'owner') onOwnerSignedUp();
+    else onAuthSuccess();
   };
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-xs sm:p-6">
       <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -165,7 +172,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 mode === 'login' ? 'bg-white text-teal-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              {t(language, 'login')}
+              {submitting ? 'Please wait…' : t(language, 'login')}
             </button>
             <button
               type="button"
@@ -240,59 +247,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </button>
               </form>
 
-              {/* Quick Demo Login */}
-              <div className="mt-6 rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
-                <p className="text-xs font-bold text-teal-900">{t(language, 'demoQuickLogin')}</p>
-                {!demoOwnerOpen ? (
-                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDemo('client')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-teal-400 hover:text-teal-700"
-                    >
-                      <User className="h-4 w-4 text-teal-600" />
-                      {t(language, 'demoClient')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDemoOwnerOpen(true)}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-amber-400 hover:text-amber-700"
-                    >
-                      <Home className="h-4 w-4 text-amber-600" />
-                      {t(language, 'demoOwner')}
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={() => setDemoOwnerOpen(false)}
-                      className="mb-2 inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      {t(language, 'backToRoles')}
-                    </button>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      <button
-                        type="button"
-                        onClick={() => handleDemo('owner')}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-amber-400 hover:text-amber-700"
-                      >
-                        <Home className="h-4 w-4 text-amber-600" />
-                        {t(language, 'demoLandlord')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDemo('broker')}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 hover:border-teal-400 hover:text-teal-700"
-                      >
-                        <ShieldCheck className="h-4 w-4 text-teal-600" />
-                        {t(language, 'demoBroker')}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
+                Demo accounts are disabled. Create an account or sign in with your own credentials.
+              </p>
             </div>
           ) : !selectedRole && !ownerPickerOpen ? (
             /* Step 1: Pick Tenant or Owner */
@@ -608,36 +565,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </div>
                   </div>
 
-                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-700">
-                    <input
-                      type="checkbox"
-                      checked={licenseCertified}
-                      onChange={(e) => {
-                        setLicenseCertified(e.target.checked);
-                        setLicenseVerifiedStep(false);
-                      }}
-                      className="h-4 w-4 accent-teal-600"
-                    />
-                    {t(language, 'brokerConfirmAuth')}
-                  </label>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleVerifyLicense}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-xs font-bold text-white hover:bg-teal-800"
-                    >
-                      <ShieldCheck className="h-4 w-4" />
-                      {t(language, 'brokerVerifyBtn')}
-                    </button>
-                    {licenseVerifiedStep && (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
-                        <CheckCircle2 className="h-4 w-4" />
-                        {t(language, 'brokerVerifiedBadge')}
-                      </span>
-                    )}
-                  </div>
-
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800">
+                    Your licence details will be reviewed by the Bete team. Broker accounts cannot publish listings until verification is approved.
+                  </p>
                   <div className="border-t border-teal-200/70 pt-3">
                     <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                       {t(language, 'brokerSubCitiesLabel')}
