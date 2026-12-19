@@ -247,14 +247,16 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
         >
           {t(language, 'navBrowse')}
         </button>
-        <button
-          onClick={() => onNavigate('brokers')}
-          className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
-            activeView === 'brokers' ? 'bg-teal-600 text-white' : 'text-slate-600'
-          }`}
-        >
-          {t(language, 'navBrokers')}
-        </button>
+        {currentUser && (
+          <button
+            onClick={() => onNavigate('brokers')}
+            className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+              activeView === 'brokers' ? 'bg-teal-600 text-white' : 'text-slate-600'
+            }`}
+          >
+            {t(language, 'navBrokers')}
+          </button>
+        )}
         {currentUser && (
           <>
             <button
