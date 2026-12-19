@@ -154,7 +154,7 @@ execute function notify_rental_request_recipient();
 -- Notify the selected broker when a house owner requests representation.
 create or replace function notify_broker_request_created()
 returns trigger language plpgsql security definer
-set search_path = public as $
+set search_path = public as $$
 declare
   owner_name text;
 begin
@@ -169,7 +169,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 drop trigger if exists broker_requests_notify_broker on broker_match_requests;
 create trigger broker_requests_notify_broker
 after insert on broker_match_requests for each row
