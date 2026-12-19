@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
+import { SUB_CITIES, SUB_CITY_AM } from '../i18n/translations';
 
 interface ProfileSettingsModalProps {
   onClose: () => void;
