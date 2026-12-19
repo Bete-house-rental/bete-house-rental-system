@@ -38,6 +38,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
     ? houses.filter((h) => h.postedById === currentUser.id).length
     : 0;
   const isOwnerLimitReached = currentUser?.role === 'owner' && ownerPostedCount >= 1;
+  const isBrokerUnverified = currentUser?.role === 'broker' && !currentUser.isLicensedVerified;
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -160,7 +161,14 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
         </div>
 
         <div className="overflow-y-auto p-6">
-          {isOwnerLimitReached ? (
+          {isBrokerUnverified ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+              <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
+              <h3 className="mt-3 text-lg font-extrabold text-slate-900">Broker verification pending</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">Your licence details have been submitted. The Bete team must verify your licence before you can publish property listings.</p>
+              <button type="button" onClick={onClose} className="mt-5 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700">Close</button>
+            </div>
+          ) : isOwnerLimitReached ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
               <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
               <h3 className="mt-3 text-lg font-extrabold text-slate-900">
