@@ -148,14 +148,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={() => {
                 setMode('login');
-                setDemoOwnerOpen(false);
                 setError('');
               }}
               className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
                 mode === 'login' ? 'bg-white text-teal-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              {submitting ? 'Please wait…' : t(language, 'login')}
+              {t(language, 'login')}
             </button>
             <button
               type="button"
@@ -225,7 +224,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? 'Please wait…' : t(language, 'login')}
                 </button>
