@@ -53,12 +53,19 @@ const BeteAppContent: React.FC = () => {
           />
         )}
 
-        {activeView === 'brokers' && (
+        {activeView === 'brokers' && currentUser && (
           <BrokersDirectory
             onOpenMatcher={() => setShowMatcher(true)}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
             onOpenMessages={handleOpenMessages}
           />
+        )}
+        {activeView === 'brokers' && !currentUser && (
+          <section className="mx-auto max-w-2xl px-4 py-20 text-center">
+            <h1 className="text-2xl font-extrabold text-slate-900">Sign in to explore verified brokers</h1>
+            <p className="mt-2 text-sm text-slate-600">Broker profiles and contact information are available to registered BETE members.</p>
+            <button onClick={() => setAuthModalMode('login')} className="mt-5 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white hover:bg-teal-800">Log in to continue</button>
+          </section>
         )}
 
         {activeView === 'dashboard' && currentUser && (
