@@ -53,6 +53,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const [editingPriceId, setEditingPriceId] = useState<string | null>(null);
   const [priceDraft, setPriceDraft] = useState('');
+  const [actionError, setActionError] = useState('');
+
+  const runAction = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
+    setActionError('');
+    const result = await action();
+    if (!result.ok) setActionError(result.error || 'The change could not be saved.');
+    return result.ok;
+  };
 
   if (!currentUser) return null;
 
@@ -73,6 +81,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+      {actionError && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{actionError}</div>}
       {/* Top Role Summary Banner */}
       <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
         <div>
@@ -216,8 +225,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             />
                             <button
                               onClick={() => {
-                                updateHousePrice(house.id, Number(priceDraft));
-                                setEditingPriceId(null);
+                                void runAction(() => updateHousePrice(house.id, Number(priceDraft))).then((saved) => {
+                                  if (saved) setEditingPriceId(null);
+                                });
                               }}
                               className="rounded-lg bg-teal-600 px-2.5 py-1 text-[11px] font-bold text-white"
                             >
@@ -259,7 +269,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     ).map((st) => (
                       <button
                         key={st.key}
-                        onClick={() => updateHouseStatus(house.id, st.key)}
+                        onClick={() => void runAction(() => updateHouseStatus(house.id, st.key))}
                         className={`rounded-xl px-3 py-1.5 text-xs font-bold border transition ${
                           house.status === st.key
                             ? st.key === 'available'
@@ -320,14 +330,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {req.status === 'pending' && (
                           <>
                             <button
-                              onClick={() => respondToBrokerRequest(req.id, true)}
+                              onClick={() => void runAction(() => respondToBrokerRequest(req.id, true))}
                               className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white hover:bg-emerald-700"
                             >
                               <Check className="h-3.5 w-3.5" />
                               {t(language, 'acceptBtn')}
                             </button>
                             <button
-                              onClick={() => respondToBrokerRequest(req.id, false)}
+                              onClick={() => void runAction(() => respondToBrokerRequest(req.id, false))}
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-bold text-slate-600 hover:bg-slate-100"
                             >
                               <X className="h-3.5 w-3.5" />
@@ -482,8 +492,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       {house && house.status === 'available' && (
                         <button
                           onClick={() => {
-                            updateHouseStatus(house.id, 'reserved');
-                            updateRentalRequestStatus(req.id, 'discussing');
+                            void runAction(async () => {
+                              const statusResult = await updateHouseStatus(house.id, 'reserved');
+                              if (!statusResult.ok) return statusResult;
+                              return updateRentalRequestStatus(req.id, 'discussing');
+                            });
                           }}
                           className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 font-bold text-amber-800 hover:bg-amber-100"
                         >
@@ -605,7 +618,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </h2>
           {notifications.some((n) => !n.read) && (
             <button
-              onClick={markAllNotificationsRead}
+              onClick={() => void runAction(markAllNotificationsRead)}
               className="text-xs font-bold text-teal-700 hover:underline"
             >
               {t(language, 'markAllRead')}
