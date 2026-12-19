@@ -151,6 +151,30 @@ create trigger rental_requests_notify_recipient
 after insert on rental_requests for each row
 execute function notify_rental_request_recipient();
 
+-- Notify the selected broker when a house owner requests representation.
+create or replace function notify_broker_request_created()
+returns trigger language plpgsql security definer
+set search_path = public as $
+declare
+  owner_name text;
+begin
+  select full_name into owner_name from profiles where id = new.owner_id;
+  insert into notifications (user_id, type, title_en, title_am, body_en, body_am)
+  values (
+    new.broker_id, 'broker_request',
+    'New representation request from ' || coalesce(owner_name, 'a house owner'),
+    'አዲስ የደላላ ውክልና ጥያቄ',
+    coalesce(owner_name, 'A house owner') || ' wants you to represent a property in ' || new.house_location || '.',
+    coalesce(owner_name, 'የቤት ባለቤት') || ' በ' || new.house_location || ' ያለ ቤት እንዲወክሉ ጠይቀዋል።'
+  );
+  return new;
+end;
+$;
+drop trigger if exists broker_requests_notify_broker on broker_match_requests;
+create trigger broker_requests_notify_broker
+after insert on broker_match_requests for each row
+execute function notify_broker_request_created();
+
 -- Notify owner when broker accepts/declines representation.
 create or replace function notify_broker_request_response()
 returns trigger language plpgsql security definer
