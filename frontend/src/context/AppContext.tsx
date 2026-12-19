@@ -289,7 +289,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const register = useCallback(async (payload: RegisterPayload): Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }> => {
     const result = await signUp(payload);
-    if (!result.ok) return { ok: false, error: result.error || 'Registration failed.' };
+    if (!result.ok) {
+      const message = result.error || 'Registration failed.';
+      setDataError(message);
+      return { ok: false, error: message };
+    }
     if (result.requiresEmailConfirmation) {
       return { ok: true, requiresEmailConfirmation: true };
     }
@@ -306,7 +310,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(async () => {
     const result = await signOut();
-    if (!result.ok) throw new Error(result.error || 'Logout failed.');
+    if (!result.ok) {
+      setDataError(result.error || 'Logout failed.');
+      return;
+    }
     setCurrentUser(null);
     setRentalRequests([]);
     setBrokerRequests([]);
@@ -327,7 +334,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? supabase.from('house_followers').delete().eq('house_id', houseId).eq('user_id', currentUser.id)
       : supabase.from('house_followers').insert({ house_id: houseId, user_id: currentUser.id });
     const { error } = await query;
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      setDataError(error.message);
+      return { ok: false, error: error.message };
+    }
     setFollowedHouseIds((prev) => alreadyFollowing ? prev.filter((id) => id !== houseId) : [...prev, houseId]);
     return { ok: true };
   }, [currentUser, followedHouseIds]);
@@ -391,12 +401,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         posted_by_role: currentUser.role,
         owner_client_id: payload.ownerClientId || null,
       }).select('*').single();
-      if (error) return { ok: false, error: error.message };
+      if (error) {
+        setDataError(error.message);
+        return { ok: false, error: error.message };
+      }
       const house = mapHouseRow(data);
       setHouses((prev) => [house, ...prev]);
       return { ok: true, data: house };
     } catch (error) {
-      return { ok: false, error: errorMessage(error) };
+      const message = errorMessage(error);
+      setDataError(message);
+      return { ok: false, error: message };
     }
   }, [currentUser, houses, uploadListingImages]);
 
@@ -530,7 +545,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         match_request_id: request.id,
       });
       if (linkError && !linkError.message.toLowerCase().includes('duplicate')) {
-        return { ok: false, error: 'Request accepted, but the broker relationship could not be saved: ' + linkError.message };
+        const message = 'Request accepted, but the broker relationship could not be saved: ' + linkError.message;
+        setDataError(message);
+        return { ok: false, error: message };
       }
     }
     return { ok: true };
