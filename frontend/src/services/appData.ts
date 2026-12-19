@@ -153,7 +153,7 @@ export async function searchHouseListings(
     let query = supabase
       .from('public_house_previews')
       .select('id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at');
-    query = applyPreviewFilters(query, filters).order('created_at', { ascending: false });
+    query = applyPreviewFilters(query, filters).order('created_at', { ascending: false }).limit(60);
     const { data, error } = await query;
     if (error) throw new Error('Could not search public house previews: ' + error.message);
     return ((data || []) as Row[]).map(mapPublicHousePreview);
@@ -175,7 +175,7 @@ export async function searchHouseListings(
   if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) query = query.lte('price_monthly', Number(filters.maxPrice));
   if (filters.duration !== 'all') query = query.eq('stay_duration_note', filters.duration);
   if (filters.status !== 'all') query = query.eq('status', filters.status);
-  const { data, error } = await query.order('created_at', { ascending: false });
+  const { data, error } = await query.order('created_at', { ascending: false }).limit(60);
   if (error) throw new Error('Could not search house listings: ' + error.message);
   return ((data || []) as Row[]).map(mapHouse);
 }
