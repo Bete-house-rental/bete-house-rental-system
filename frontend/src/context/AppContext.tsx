@@ -113,6 +113,7 @@ interface AppContextValue {
   createHouse: (payload: CreateHousePayload) => Promise<ActionResult<HouseListing>>;
   updateHouseStatus: (houseId: string, status: ListingStatus) => Promise<ActionResult>;
   updateHousePrice: (houseId: string, newPrice: number) => Promise<ActionResult>;
+  updateHouse: (houseId: string, updates: Partial<Pick<HouseListing, 'title' | 'description' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>) => Promise<ActionResult>;
   deleteHouse: (houseId: string) => Promise<ActionResult>;
   updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
   getUserById: (id: string) => User | undefined;
@@ -450,6 +451,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   }, []);
 
+  const updateHouse = useCallback(async (
+    houseId: string,
+    updates: Partial<Pick<HouseListing, 'title' | 'description' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>
+  ): Promise<ActionResult> => {
+    const payload: Record<string, unknown> = {};
+    const columns: [keyof typeof updates, string][] = [
+      ['title', 'title'], ['description', 'description'], ['address', 'address'],
+      ['subCity', 'sub_city'], ['neighborhood', 'neighborhood'], ['priceMonthly', 'price_monthly'],
+      ['furnished', 'furnished'], ['isGuestHouse', 'is_guest_house'], ['bedrooms', 'bedrooms'],
+      ['bathrooms', 'bathrooms'], ['areaSqm', 'area_sqm'],
+      ['stayDurationNote', 'stay_duration_note'], ['googleMapsUrl', 'google_maps_url'],
+    ];
+    columns.forEach(([key, column]) => {
+      const value = updates[key];
+      if (value !== undefined) payload[column] = value;
+    });
+    if (typeof payload.title === 'string' && !payload.title.trim()) return { ok: false, error: 'A listing title is required.' };
+    if (typeof payload.description === 'string' && !payload.description.trim()) return { ok: false, error: 'A listing description is required.' };
+    if (typeof payload.price_monthly === 'number' && (!Number.isFinite(payload.price_monthly) || payload.price_monthly <= 0)) return { ok: false, error: 'Enter a valid monthly rent.' };
+    const { data, error } = await supabase.from('houses').update(payload).eq('id', houseId).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    const updated = mapHouseRow(data);
+    setHouses((previous) => previous.map((house) => house.id === houseId ? updated : house));
+    return { ok: true };
+  }, []);
+
   const deleteHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
     const house = houses.find((item) => item.id === houseId);
     const { error } = await supabase.from('houses').delete().eq('id', houseId);
@@ -664,6 +691,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     createHouse,
     updateHouseStatus,
     updateHousePrice,
+    updateHouse,
     deleteHouse,
     updateProfile,
     getUserById,
@@ -677,7 +705,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
     authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
-    toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, deleteHouse,
+    toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
   ]);
