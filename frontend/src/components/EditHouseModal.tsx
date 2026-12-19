@@ -12,7 +12,9 @@ interface EditHouseModalProps {
 export const EditHouseModal: React.FC<EditHouseModalProps> = ({ house, onClose }) => {
   const { language, updateHouse } = useApp();
   const [title, setTitle] = useState(house.title);
+  const [titleAm, setTitleAm] = useState(house.titleAm || '');
   const [description, setDescription] = useState(house.description);
+  const [descriptionAm, setDescriptionAm] = useState(house.descriptionAm || '');
   const [address, setAddress] = useState(house.address);
   const [subCity, setSubCity] = useState(house.subCity);
   const [neighborhood, setNeighborhood] = useState(house.neighborhood);
@@ -33,7 +35,9 @@ export const EditHouseModal: React.FC<EditHouseModalProps> = ({ house, onClose }
     setSaving(true);
     const result = await updateHouse(house.id, {
       title: title.trim(),
+      titleAm: titleAm.trim() || title.trim(),
       description: description.trim(),
+      descriptionAm: descriptionAm.trim() || description.trim(),
       address: address.trim(),
       subCity,
       neighborhood: neighborhood.trim(),
@@ -69,7 +73,9 @@ export const EditHouseModal: React.FC<EditHouseModalProps> = ({ house, onClose }
         <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-6">
           {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{error}</p>}
           <label className="block text-xs font-semibold text-slate-700">Listing title<input required value={title} onChange={(event) => setTitle(event.target.value)} className={fieldClass} /></label>
+          <label className="block text-xs font-semibold text-slate-700">Amharic title<input value={titleAm} onChange={(event) => setTitleAm(event.target.value)} className={fieldClass} /></label>
           <label className="block text-xs font-semibold text-slate-700">Description<textarea required rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className={fieldClass} /></label>
+          <label className="block text-xs font-semibold text-slate-700">Amharic description<textarea rows={3} value={descriptionAm} onChange={(event) => setDescriptionAm(event.target.value)} className={fieldClass} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs font-semibold text-slate-700">Sub-city<select value={subCity} onChange={(event) => setSubCity(event.target.value)} className={fieldClass}>{SUB_CITIES.map((item) => <option key={item} value={item}>{language === 'am' ? SUB_CITY_AM[item] || item : item}</option>)}</select></label>
             <label className="text-xs font-semibold text-slate-700">Neighborhood<input required value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} className={fieldClass} /></label>
