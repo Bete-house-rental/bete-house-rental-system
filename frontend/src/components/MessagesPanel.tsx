@@ -171,15 +171,15 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
 
           {/* Active Chat Pane */}
           <div className="flex flex-col md:col-span-2">
-            {activeThread && otherUser ? (
+            {activeThread ? (
               <>
                 <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {otherUser.name}
+                        {otherUser?.name || 'Bete member'}
                       </h3>
-                      {otherUser.role === 'broker' && (
+                      {otherUser?.role === 'broker' && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 border border-teal-200">
                           <ShieldCheck className="h-3 w-3" />
                           {otherUser.licenseNumber}
@@ -190,7 +190,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                   </div>
 
                   {/* Respect Client Privacy Setting */}
-                  <div className="text-xs">
+                  {otherUser && <div className="text-xs">
                     {otherUser.phonePrivate ? (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
                         <Lock className="h-3 w-3" />
@@ -202,7 +202,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                         {otherUser.phone}
                       </span>
                     )}
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/40 p-6">
