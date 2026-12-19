@@ -48,7 +48,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     getUserById,
     updateHouseStatus,
     updateHousePrice,
-    updateHouse,
     updateRentalRequestStatus,
     respondToBrokerRequest,
     markAllNotificationsRead,
