@@ -1,103 +1,106 @@
-# 🏠 BETE — Centralized House Rental System
+# BETE — Centralized House Rental System
 
-> **Streamlining Addis Ababa’s residential rental market by replacing fragmented, manual house-hunting with a single, verified source of truth.**
+BETE is a web platform for the Addis Ababa rental market. It brings tenants, landlords, and brokers together through property listings, search and filtering, role-based access, and Supabase-powered data services.
 
-[![Course](https://img.shields.io/badge/Course-CoSc3311%20Software%20Engineering-blue)](#)
-[![Institution](https://img.shields.io/badge/AAU-Department%20of%20Computer%20Science-green)](#)
-[![Methodology](https://img.shields.io/badge/Methodology-Agile%20Scrum-orange)](#)
-[![Frontend](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?logo=react)](#)
-[![Backend](https://img.shields.io/badge/Backend-Supabase%20(PostgreSQL)-3ECF8E?logo=supabase)](#)
+## Technology
 
----
+- **Frontend:** React 18, TypeScript, Vite
+- **Styling:** Tailwind CSS
+- **Icons:** lucide-react
+- **Backend services:** Supabase
+- **Database:** PostgreSQL
 
-## 📖 Overview
+## Repository structure
 
-Finding a house to rent in Addis Ababa currently relies heavily on exhausting neighborhood foot traffic, informal word-of-mouth broker networks, and unverified verbal agreements. Because listing records are scattered across different brokers and landlords, tenants frequently encounter outdated availability statuses, sudden price changes, and commission disputes, while landlords suffer from prolonged property vacancies.
+```text
+.
+├── frontend/                 # React + Vite application
+│   ├── src/
+│   ├── public/               # Static assets, if present
+│   ├── .env.example
+│   ├── package.json
+│   └── vite.config.ts
+├── backend/
+│   └── supabase/
+│       └── schema.sql        # Database schema
+├── .gitignore
+└── README.md
+```
 
-**BETE** solves this by introducing a **centralized, real-time web platform** connecting **Tenants**, **Landlords**, and **Brokers** under a unified relational database. When a property's status or price is updated, every user sees the change immediately—eliminating wasted trips and establishing market transparency.
+## Prerequisites
 
----
+- Node.js 18 or later
+- npm
+- A Supabase project
 
-## 🎯 Core Objectives & Scope
+## Local setup
 
-### In-Scope (MVP)
-- **Role-Based Access Control (RBAC):** Secure user registration, authentication, and dedicated dashboards for **Tenants**, **Landlords**, and **Brokers** enforced via PostgreSQL Row-Level Security (RLS).
-- **Property Listing Management:** Full CRUD operations allowing authorized landlords and brokers to publish listings and update availability statuses (`Available`, `Reserved`, `Occupied`).
-- **Dynamic Search & Filtering:** Fast indexed database queries enabling tenants to filter properties by location/sub-city, price range, and house specifications.
-- **Real-Time Notifications:** Live subscription alerts notifying tenants whenever a followed property changes price or availability status.
+1. Clone the repository:
 
-### Out-of-Scope
-- Online financial payment gateway integration for rent deposits.
-- Native iOS/Android mobile apps (MVP focuses on a responsive web application).
-- Automated physical lease contract generation or legal notarization.
+   ```bash
+   git clone https://github.com/Bete-house-rental/bete-house-rental-system.git
+   cd bete-house-rental-system
+   ```
 
----
+2. Move into the frontend directory and install dependencies:
 
-## 🛠️ Tech Stack & Architecture
+   ```bash
+   cd frontend
+   npm install
+   ```
 
-BETE uses a modern client–server architecture designed for zero-cost academic hosting and real-time relational data integrity:
+3. Create your local environment file:
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Frontend** | React (Vite) + Tailwind CSS | Responsive, component-driven user interface |
-| **Hosting** | GitHub Pages + GitHub Actions | Automated CI/CD build and static deployment |
-| **Backend / BaaS** | Supabase | Managed backend APIs, Authentication, and Realtime subscriptions |
-| **Database** | PostgreSQL | Normalized relational schema with Row-Level Security (RLS) |
+   **Windows PowerShell**
+   ```powershell
+   Copy-Item .env.example .env
+   ```
 
----
+   **macOS / Linux**
+   ```bash
+   cp .env.example .env
+   ```
 
-## 🔄 Development Methodology (Agile Scrum)
+4. Add your Supabase project URL and anon/public key to `.env`:
 
-We follow an **8-week Agile Scrum** workflow structured into **2-week sprints**:
-- **Backlog Prioritization:** User stories ordered using **MoSCoW** (*Must, Should, Could, Won't*).
-- **Version Control:** Feature-branch Git workflow (`feature/<task-name>`) with mandatory pull request reviews before merging into `main`.
-- **Quality Assurance:** Unit, integration, system, and user acceptance testing (UAT) conducted across sprints.
+   ```env
+   VITE_SUPABASE_URL=your_supabase_project_url
+   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
 
-### 🗓️ 8-Week Roadmap
-1. **Week 1:** Requirements Analysis & Product Backlog Formulation
-2. **Weeks 2–3:** System Design (UML Use Case, Class & Sequence Diagrams, ER Schema, UI Prototypes)
-3. **Weeks 3–6:** Core Feature Implementation (Auth, Listings, Search, Notifications)
-4. **Weeks 6–7:** Integration & System Testing
-5. **Week 8:** Final Documentation & Live MVP Demonstration
+5. Start the development server:
 
----
+   ```bash
+   npm run dev
+   ```
 
-## 👥 Project Team (Group 6 — Batch of 2017)
+6. Create a production build when needed:
 
-**Institution:** Addis Ababa University, College of Natural and Computational Sciences, Department of Computer Science  
-**Course:** Introduction to Software Engineering (`CoSc3311`) — Semester I, 2026/2027  
-**Advisor / Instructor:** Dagmawi Lemma
+   ```bash
+   npm run build
+   ```
 
-| Name | Student ID | Scrum Role | Primary Focus Area |
-| :--- | :--- | :--- | :--- |
-| **Bethlehem Gebremichael** | `UGR/1288/17` | **Product Owner** | Community representation, Backlog & Priorities |
-| **Hana Birhanu** | `UGR/1855/17` | **Scrum Master** | Sprint facilitation, Process & Obstacle removal |
-| **Hermella Amha** | `UGR/8727/17` | **Developer** | Requirements Analysis & UML Modeling |
-| **Hanna Tsegay** | `UGR/8548/17` | **Developer** | UI/UX Design & Frontend Components |
-| **Habeshawit Elias** | `UGR/2617/17` | **Developer** | Core Application Logic & API Integration |
-| **Bethelhem Zewdu** | `UGR/7774/17` | **Developer** | PostgreSQL Schema & Row-Level Security |
-| **Aron Weldegebriel** | `UGR/8495/17` | **Developer** | Testing, Integration & QA Reports |
+## Supabase setup
 
----
+The database schema is maintained in `backend/supabase/schema.sql`. Configure a Supabase project, review and apply the schema in the Supabase SQL Editor, and use that project's URL and anon/public key in the frontend environment file.
 
-## 🚀 Getting Started (Local Setup)
+Never commit a real `.env` file or service-role key. The committed `.env.example` contains placeholders only.
 
-### Prerequisites
-- Node.js (`v18+`) & npm
-- A Supabase project URL and anonymous public key
+## Branching and collaboration
 
-### Installation
-```bash
-# 1. Clone the repository
-git clone [https://github.com/](https://github.com/)<your-org-or-username>/bete-house-rental.git
-cd bete-house-rental
+- `main` is the stable branch.
+- `develop` is the shared integration branch.
+- Create a separate feature branch for each task, for example `feature/property-search`.
+- Open pull requests from feature branches into `develop`.
+- After review and testing, promote the integration branch to `main`.
+- Do not push feature work directly to `main`.
 
-# 2. Install dependencies
-npm install
+## Available scripts
 
-# 3. Configure environment variables
-cp .env.example .env
-# Add your VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY inside .env
+Run these commands from `frontend/`:
 
-# 4. Run the development server
-npm run dev
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Type-check and create a production build |
+| `npm run preview` | Preview the production build locally |
