@@ -154,7 +154,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
                 <input
                   value={draftFilters.query}
                   onChange={(event) => updateDraft('query', event.target.value)}
-                  placeholder={language === 'am' ? 'ንዑስ ከተማ ይፈልጉ...' : 'Search by sub-city, area or keyword...'}
+                  placeholder={language === 'am' ? 'ንዑስ ከተማ ይፈልጉ...' : currentUser ? 'Search by sub-city, address or keyword...' : 'Search by sub-city...'}
                   className="w-full rounded-xl bg-slate-50 py-3.5 pl-12 pr-4 text-sm text-slate-900 outline-none ring-1 ring-transparent transition placeholder:text-slate-400 focus:bg-white focus:ring-teal-500"
                 />
               </label>
