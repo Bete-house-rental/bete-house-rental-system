@@ -8,11 +8,14 @@ Apply these scripts in order in the Supabase SQL Editor:
 
 Then configure Authentication → URL Configuration with the local and deployed app URLs. Enable email confirmation in Authentication → Providers → Email. Configure SMTP for reliable confirmation and password-reset delivery; the default Supabase mail service is rate-limited.
 
-Create `frontend/.env` from `frontend/.env.example` and set:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+## Frontend environment
 
-Never put a Supabase service-role key in the frontend or commit secrets.
+In `frontend/`, copy `.env.example` to `.env.local` and set:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+The frontend also accepts the legacy `VITE_SUPABASE_ANON_KEY` variable. Never put a Supabase secret/service-role key in the frontend or commit environment files.
 
 ## Verification checklist
 
