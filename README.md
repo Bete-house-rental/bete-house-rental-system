@@ -1,14 +1,23 @@
 # BETE — Centralized House Rental System
 
-BETE is a web platform for the Addis Ababa rental market. It brings tenants, landlords, and brokers together through property listings, search and filtering, role-based access, and Supabase-powered data services.
+BETE is a house-rental platform for Addis Ababa that helps renters discover properties and helps owners and verified brokers manage listings and rental conversations.
+
+## What BETE includes
+
+- Public landing page with property previews and a guided overview of the rental journey.
+- Search by area and listing attributes, with advanced filters in a compact panel.
+- Role-based registration for renters, property owners, and brokers.
+- Authenticated listing details, property management, saved listings, and rental requests.
+- Broker discovery and matching workflows.
+- In-app messaging, notifications, and profile management.
+- English and Amharic interface support.
+- Supabase Authentication, PostgreSQL, Row Level Security, and Storage integration.
 
 ## Technology
 
-- **Frontend:** React 18, TypeScript, Vite
-- **Styling:** Tailwind CSS
-- **Icons:** lucide-react
-- **Backend services:** Supabase
-- **Database:** PostgreSQL
+- React 18, TypeScript, and Vite
+- Tailwind CSS and lucide-react
+- Supabase Auth, PostgreSQL, Realtime, and Storage
 
 ## Repository structure
 
@@ -16,57 +25,59 @@ BETE is a web platform for the Addis Ababa rental market. It brings tenants, lan
 .
 ├── frontend/                 # React + Vite application
 │   ├── src/
-│   ├── public/               # Static assets, if present
+│   ├── public/
 │   ├── .env.example
-│   ├── package.json
-│   └── vite.config.ts
+│   └── package.json
 ├── backend/
 │   └── supabase/
-│       └── schema.sql        # Database schema
-├── .gitignore
+│       ├── schema.sql
+│       └── migrations/
+├── .github/workflows/        # Frontend CI
 └── README.md
 ```
 
-## Prerequisites
+## Requirements
 
-- Node.js 18 or later
+- Node.js 22 (recommended; used by CI)
 - npm
 - A Supabase project
 
-## Local setup
+## Run locally
 
-1. Clone the repository:
+1. Clone the repository and enter the project:
 
    ```bash
    git clone https://github.com/Bete-house-rental/bete-house-rental-system.git
    cd bete-house-rental-system
    ```
 
-2. Move into the frontend directory and install dependencies:
+2. Install frontend dependencies:
 
    ```bash
    cd frontend
-   npm install
+   npm ci
    ```
 
-3. Create your local environment file:
+3. Create `.env.local` from the example file:
 
    **Windows PowerShell**
    ```powershell
-   Copy-Item .env.example .env
+   Copy-Item .env.example .env.local
    ```
 
    **macOS / Linux**
    ```bash
-   cp .env.example .env
+   cp .env.example .env.local
    ```
 
-4. Add your Supabase project URL and anon/public key to `.env`:
+4. Set the public Supabase project values in `frontend/.env.local`:
 
    ```env
-   VITE_SUPABASE_URL=your_supabase_project_url
-   VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
+   VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+   VITE_SUPABASE_PUBLISHABLE_KEY=your-sb_publishable-key
    ```
+
+   The legacy `VITE_SUPABASE_ANON_KEY` variable is also supported. Never put a Supabase service-role or secret key in frontend environment variables.
 
 5. Start the development server:
 
@@ -74,7 +85,7 @@ BETE is a web platform for the Addis Ababa rental market. It brings tenants, lan
    npm run dev
    ```
 
-6. Create a production build when needed:
+6. Run the production type-check and build:
 
    ```bash
    npm run build
@@ -82,25 +93,30 @@ BETE is a web platform for the Addis Ababa rental market. It brings tenants, lan
 
 ## Supabase setup
 
-The database schema is maintained in `backend/supabase/schema.sql`. Configure a Supabase project, review and apply the schema in the Supabase SQL Editor, and use that project's URL and anon/public key in the frontend environment file.
+Review `backend/supabase/SPRINT_1_2_SETUP.md` for the required schema, migration order, Auth URL configuration, and verification checklist.
 
-Never commit a real `.env` file or service-role key. The committed `.env.example` contains placeholders only.
+**Database setup is a separate, manual step.** The frontend build does not apply SQL migrations. Do not run migrations against a shared or production project until the team has reviewed and authorized the changes.
 
-## Branching and collaboration
+## Validation
+
+The GitHub Actions workflow runs `npm ci` and `npm run build` for the frontend. A passing build checks TypeScript and produces the Vite bundle; it does not prove that Auth, Row Level Security, Storage, Realtime, or live Supabase queries work end to end.
+
+Before release, test at least:
+
+- Guest browsing and denial of direct access to private house and profile data.
+- Registration and login for each supported role.
+- Email confirmation and password recovery.
+- Owner listing creation, editing, and deletion permissions.
+- Broker verification restrictions.
+- Property photo upload and retrieval.
+- Search and every advanced filter.
+- Saved listings, rental requests, messaging, and notifications.
+- Session restoration after refreshing and logout.
+
+## Branch workflow
 
 - `main` is the stable branch.
-- `develop` is the shared integration branch.
-- Create a separate feature branch for each task, for example `feature/property-search`.
-- Open pull requests from feature branches into `develop`.
-- After review and testing, promote the integration branch to `main`.
-- Do not push feature work directly to `main`.
-
-## Available scripts
-
-Run these commands from `frontend/`:
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Type-check and create a production build |
-| `npm run preview` | Preview the production build locally |
+- Shared feature integration currently happens on `integration/sprint-1-2-implementation`.
+- Create a focused feature branch from the integration branch, make changes there, and open a pull request back into the integration branch.
+- Promote integration changes to `main` only after team review and explicit release approval.
+- Do not push directly to `main`.
