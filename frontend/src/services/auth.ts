@@ -6,6 +6,7 @@ import {
   SecurityQuestionOption,
   evaluatePassword,
   validateEmail,
+  RECOVERY_SECURITY_QUESTION_IDS,
 } from '../utils/authValidation';
 
 interface ProfileRow {
@@ -220,11 +221,18 @@ export async function fetchSecurityQuestionCatalog(): Promise<SecurityQuestionOp
       .eq('is_active', true);
 
     if (error || !data || data.length === 0) {
-      return PREDEFINED_SECURITY_QUESTIONS;
+      return PREDEFINED_SECURITY_QUESTIONS.filter((item) =>
+        (RECOVERY_SECURITY_QUESTION_IDS as readonly string[]).includes(item.id)
+      );
     }
-    return data as SecurityQuestionOption[];
+    const catalog = data as SecurityQuestionOption[];
+    return catalog.filter((item) =>
+      (RECOVERY_SECURITY_QUESTION_IDS as readonly string[]).includes(item.id)
+    );
   } catch {
-    return PREDEFINED_SECURITY_QUESTIONS;
+    return PREDEFINED_SECURITY_QUESTIONS.filter((item) =>
+      (RECOVERY_SECURITY_QUESTION_IDS as readonly string[]).includes(item.id)
+    );
   }
 }
 

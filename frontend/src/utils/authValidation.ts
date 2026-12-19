@@ -2,6 +2,11 @@ export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export const REQUIRED_SECURITY_QUESTIONS = 3;
 export const REQUIRED_RECOVERY_ANSWERS = 2;
+export const RECOVERY_SECURITY_QUESTION_IDS = [
+  'first_pet',
+  'childhood_city',
+  'first_school',
+] as const;
 
 export type PasswordStrengthLevel = 'weak' | 'medium' | 'strong';
 

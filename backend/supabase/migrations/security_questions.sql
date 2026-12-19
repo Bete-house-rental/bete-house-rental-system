@@ -102,3 +102,65 @@ create index if not exists idx_password_recovery_tokens_email
 
 alter table public.password_recovery_tokens enable row level security;
 revoke all on public.password_recovery_tokens from public, anon, authenticated;
+
+-- Atomic recovery-attempt enforcement. The Edge Function uses a service-role
+-- advisory transaction lock so concurrent verification requests cannot exceed
+-- the configured failure limit.
+create or replace function public.record_recovery_attempt(
+  p_email_hash text,
+  p_succeeded boolean
+)
+returns table (locked boolean, remaining_attempts integer)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_window_start timestamptz :=
+    now() - interval '15 minutes';
+  v_failures integer;
+begin
+  if p_email_hash is null or length(trim(p_email_hash)) = 0 then
+    return query select true, 0;
+    return;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(p_email_hash)::bigint);
+
+  select count(*)::integer
+  into v_failures
+  from public.password_recovery_attempts
+  where email_hash = p_email_hash
+    and succeeded = false
+    and attempted_at >= v_window_start;
+
+  if p_succeeded = false and v_failures >= 5 then
+    return query select true, 0;
+    return;
+  end if;
+
+  insert into public.password_recovery_attempts (email_hash, succeeded)
+  values (p_email_hash, p_succeeded);
+
+  if p_succeeded then
+    delete from public.password_recovery_attempts
+    where email_hash = p_email_hash
+      and succeeded = false;
+    return query select false, 5;
+  else
+    select count(*)::integer
+    into v_failures
+    from public.password_recovery_attempts
+    where email_hash = p_email_hash
+      and succeeded = false
+      and attempted_at >= v_window_start;
+
+    return query select
+      v_failures >= 5,
+      greatest(0, 5 - v_failures);
+  end if;
+end;
+$$;
+
+revoke execute on function public.record_recovery_attempt(text, boolean) from public, anon, authenticated;
+grant execute on function public.record_recovery_attempt(text, boolean) to service_role;

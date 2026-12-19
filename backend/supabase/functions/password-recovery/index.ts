@@ -20,6 +20,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const REQUIRED_SETUP_QUESTIONS = 3;
 const REQUIRED_CORRECT_ANSWERS = 2;
+const RECOVERY_QUESTION_IDS = new Set([
+  'first_pet',
+  'childhood_city',
+  'first_school',
+]);
 const MAX_FAILED_ATTEMPTS = 5;
 const ATTEMPT_WINDOW_MINUTES = 15;
 const TOKEN_EXPIRY_MINUTES = 10;
@@ -175,36 +180,6 @@ interface QuestionItem {
   label_am: string;
 }
 
-async function pickDecoyQuestions(
-  catalog: QuestionItem[],
-  emailHash: string,
-  secret: string
-): Promise<QuestionItem[]> {
-  if (catalog.length <= REQUIRED_SETUP_QUESTIONS) {
-    return catalog;
-  }
-  const sorted = [...catalog].sort((a, b) => a.id.localeCompare(b.id));
-  const seedHex = await sha256Hex(`${secret}:${emailHash}`);
-  const picked: QuestionItem[] = [];
-  const usedIndices = new Set<number>();
-
-  for (let i = 0; picked.length < REQUIRED_SETUP_QUESTIONS && i < 16; i++) {
-    const chunk = parseInt(seedHex.slice((i * 4) % (seedHex.length - 4), ((i * 4) % (seedHex.length - 4)) + 4), 16);
-    const idx = chunk % sorted.length;
-    if (!usedIndices.has(idx)) {
-      usedIndices.add(idx);
-      picked.push(sorted[idx]);
-    }
-  }
-  for (let i = 0; picked.length < REQUIRED_SETUP_QUESTIONS && i < sorted.length; i++) {
-    if (!usedIndices.has(i)) {
-      usedIndices.add(i);
-      picked.push(sorted[i]);
-    }
-  }
-  return picked;
-}
-
 async function countRecentFailures(
   supabaseAdmin: ReturnType<typeof createClient>,
   emailHash: string
@@ -219,23 +194,32 @@ async function countRecentFailures(
 
   if (error) {
     console.error('Failed to count recovery attempts:', error.message);
-    return MAX_FAILED_ATTEMPTS; // Fail closed
+    return MAX_FAILED_ATTEMPTS;
   }
   return count ?? 0;
 }
 
-async function recordAttempt(
+async function recordRecoveryAttempt(
   supabaseAdmin: ReturnType<typeof createClient>,
   emailHash: string,
   succeeded: boolean
-): Promise<void> {
-  const { error } = await supabaseAdmin.from('password_recovery_attempts').insert({
-    email_hash: emailHash,
-    succeeded,
+): Promise<{ locked: boolean; remainingAttempts: number }> {
+  const { data, error } = await supabaseAdmin.rpc('record_recovery_attempt', {
+    p_email_hash: emailHash,
+    p_succeeded: succeeded,
   });
   if (error) {
     console.error('Failed to record recovery attempt:', error.message);
+    return { locked: true, remainingAttempts: 0 };
   }
+  const row = Array.isArray(data) ? data[0] : null;
+  return {
+    locked: row?.locked === true,
+    remainingAttempts:
+      typeof row?.remaining_attempts === 'number'
+        ? row.remaining_attempts
+        : MAX_FAILED_ATTEMPTS,
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -249,8 +233,6 @@ Deno.serve(async (req: Request) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const decoySecret = Deno.env.get('RECOVERY_DECOY_SECRET') || serviceRoleKey || 'bete-decoy';
-
   if (!supabaseUrl || !serviceRoleKey) {
     return jsonResponse({ ok: false, error: 'Server configuration error.' }, 500);
   }
@@ -321,6 +303,12 @@ Deno.serve(async (req: Request) => {
         if (!validIds.has(qId)) {
           return jsonResponse({ ok: false, error: 'Selected security question is invalid.' }, 400);
         }
+        if (!RECOVERY_QUESTION_IDS.has(qId)) {
+          return jsonResponse(
+            { ok: false, error: 'Please select from the supported recovery questions.' },
+            400
+          );
+        }
         if (seenIds.has(qId)) {
           return jsonResponse({ ok: false, error: 'Please select distinct security questions.' }, 400);
         }
@@ -375,7 +363,6 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: false, error: 'Please enter a valid email address.' }, 400);
       }
 
-      const emailHash = await sha256Hex(email);
       const { data: catalog, error: catalogError } = await supabaseAdmin
         .from('security_question_catalog')
         .select('id, label_en, label_am')
@@ -385,40 +372,20 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ ok: false, error: 'Unable to load security questions.' }, 500);
       }
 
-      const catalogMap = new Map<string, QuestionItem>(
-        catalog.map((c) => [c.id, { id: c.id, label_en: c.label_en, label_am: c.label_am }])
-      );
+      // Always return the same recovery question set to registered and
+      // unregistered emails, preventing account enumeration.
+      const fixedQuestions = catalog
+        .filter((item) => RECOVERY_QUESTION_IDS.has(item.id))
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .slice(0, REQUIRED_SETUP_QUESTIONS);
 
-      const { data: profile } = await supabaseAdmin
-        .from('profiles')
-        .select('id')
-        .eq('email', email)
-        .maybeSingle();
-
-      if (profile?.id) {
-        const { data: configured } = await supabaseAdmin
-          .from('user_security_questions')
-          .select('question_id')
-          .eq('user_id', profile.id);
-
-        const realQuestions = (configured || [])
-          .map((row) => catalogMap.get(row.question_id))
-          .filter((item): item is QuestionItem => Boolean(item));
-
-        if (realQuestions.length >= REQUIRED_CORRECT_ANSWERS) {
-          return jsonResponse({
-            ok: true,
-            questions: realQuestions,
-            requiredCorrect: REQUIRED_CORRECT_ANSWERS,
-          });
-        }
+      if (fixedQuestions.length !== REQUIRED_SETUP_QUESTIONS) {
+        return jsonResponse({ ok: false, error: 'Unable to load security questions.' }, 500);
       }
 
-      // Return deterministic decoy questions so unregistered emails are indistinguishable
-      const decoy = await pickDecoyQuestions(catalog, emailHash, decoySecret);
       return jsonResponse({
         ok: true,
-        questions: decoy,
+        questions: fixedQuestions,
         requiredCorrect: REQUIRED_CORRECT_ANSWERS,
       });
     }
@@ -494,11 +461,18 @@ Deno.serve(async (req: Request) => {
       if (!profile?.id || userQuestions.length < REQUIRED_CORRECT_ANSWERS) {
         // Burn comparable CPU time so response timing doesn't leak email existence
         await hashAnswer(submitted[0].answer);
-        await recordAttempt(supabaseAdmin, emailHash, false);
-        const remaining = Math.max(0, MAX_FAILED_ATTEMPTS - (recentFailures + 1));
+        const attemptStatus = await recordRecoveryAttempt(supabaseAdmin, emailHash, false);
+        const remaining = attemptStatus.remainingAttempts;
         return jsonResponse(
-          { ok: false, error: GENERIC_VERIFY_ERROR, remainingAttempts: remaining },
-          400
+          {
+            ok: false,
+            error: attemptStatus.locked
+              ? `Too many failed attempts. Please wait ${ATTEMPT_WINDOW_MINUTES} minutes before trying again.`
+              : GENERIC_VERIFY_ERROR,
+            locked: attemptStatus.locked,
+            remainingAttempts: remaining,
+          },
+          attemptStatus.locked ? 429 : 400
         );
       }
 
@@ -520,28 +494,23 @@ Deno.serve(async (req: Request) => {
       }
 
       if (correctCount < REQUIRED_CORRECT_ANSWERS) {
-        await recordAttempt(supabaseAdmin, emailHash, false);
-        const remaining = Math.max(0, MAX_FAILED_ATTEMPTS - (recentFailures + 1));
+        const attemptStatus = await recordRecoveryAttempt(supabaseAdmin, emailHash, false);
+        const remaining = attemptStatus.remainingAttempts;
         return jsonResponse(
           {
             ok: false,
-            error: remaining === 0
+            error: attemptStatus.locked
               ? `Too many failed attempts. Please wait ${ATTEMPT_WINDOW_MINUTES} minutes before trying again.`
               : GENERIC_VERIFY_ERROR,
-            locked: remaining === 0,
+            locked: attemptStatus.locked,
             remainingAttempts: remaining,
           },
-          remaining === 0 ? 429 : 400
+          attemptStatus.locked ? 429 : 400
         );
       }
 
-      // Success: clear recent failed attempts in this window and record success
-      await supabaseAdmin
-        .from('password_recovery_attempts')
-        .delete()
-        .eq('email_hash', emailHash)
-        .eq('succeeded', false);
-      await recordAttempt(supabaseAdmin, emailHash, true);
+      // Success: atomically clear failures and record success.
+      await recordRecoveryAttempt(supabaseAdmin, emailHash, true);
 
       // Invalidate any older unused recovery tokens for this user
       await supabaseAdmin
