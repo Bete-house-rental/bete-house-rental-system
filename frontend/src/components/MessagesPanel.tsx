@@ -87,6 +87,8 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
     initialThreadKey || threads[0]?.threadKey
   );
   const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
 
   const activeThread =
     threads.find((th) => th.threadKey === selectedKey) || threads[0];
@@ -98,11 +100,23 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
 
   const otherUser = activeThread ? getUserById(activeThread.otherUserId) : undefined;
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!activeThread || !draft.trim()) return;
-    sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
-    setDraft('');
+    if (!activeThread || !draft.trim() || sending) return;
+    setSendError('');
+    setSending(true);
+    try {
+      const result = await sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
+      if (!result.ok) {
+        setSendError(result.error || 'Message could not be sent.');
+        return;
+      }
+      setDraft('');
+    } catch (error) {
+      setSendError(error instanceof Error ? error.message : 'Message could not be sent.');
+    } finally {
+      setSending(false);
+    }
   };
 
   if (!currentUser) return null;
@@ -157,15 +171,15 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
 
           {/* Active Chat Pane */}
           <div className="flex flex-col md:col-span-2">
-            {activeThread && otherUser ? (
+            {activeThread ? (
               <>
                 <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm font-extrabold text-slate-900">
-                        {otherUser.name}
+                        {otherUser?.name || 'Bete member'}
                       </h3>
-                      {otherUser.role === 'broker' && (
+                      {otherUser?.role === 'broker' && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700 border border-teal-200">
                           <ShieldCheck className="h-3 w-3" />
                           {otherUser.licenseNumber}
@@ -176,7 +190,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                   </div>
 
                   {/* Respect Client Privacy Setting */}
-                  <div className="text-xs">
+                  {otherUser && <div className="text-xs">
                     {otherUser.phonePrivate ? (
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">
                         <Lock className="h-3 w-3" />
@@ -188,7 +202,7 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                         {otherUser.phone}
                       </span>
                     )}
-                  </div>
+                  </div>}
                 </div>
 
                 <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/40 p-6">
@@ -236,7 +250,8 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700"
+                    disabled={sending || !draft.trim()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" />
                     {t(language, 'sendMessageBtn')}

@@ -12,7 +12,7 @@ import {
   UserRole,
 } from '../types';
 import { supabase } from '../lib/supabase';
-import { fetchUserProfile, signIn, signOut, signUp } from '../services/auth';
+import { fetchUserProfile, requestPasswordReset as sendResetEmail, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
 import {
   loadWorkspace,
   mapBrokerRequestRow,
@@ -99,6 +99,10 @@ interface AppContextValue {
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
   authLoading: boolean;
+  passwordRecovery: boolean;
+  requestPasswordReset: (email: string) => Promise<ActionResult>;
+  updatePassword: (password: string) => Promise<ActionResult>;
+  dismissPasswordRecovery: () => void;
   dataLoading: boolean;
   dataError: string | null;
   refreshData: () => Promise<void>;
@@ -109,6 +113,7 @@ interface AppContextValue {
   createHouse: (payload: CreateHousePayload) => Promise<ActionResult<HouseListing>>;
   updateHouseStatus: (houseId: string, status: ListingStatus) => Promise<ActionResult>;
   updateHousePrice: (houseId: string, newPrice: number) => Promise<ActionResult>;
+  updateHouse: (houseId: string, updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>) => Promise<ActionResult>;
   deleteHouse: (houseId: string) => Promise<ActionResult>;
   updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
   getUserById: (id: string) => User | undefined;
@@ -146,6 +151,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [followedHouseIds, setFollowedHouseIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [authLoading, setAuthLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -216,7 +222,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     void restore();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
       Promise.resolve().then(async () => {
         if (!active) return;
         if (!session?.user) {
@@ -289,7 +296,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const register = useCallback(async (payload: RegisterPayload): Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }> => {
     const result = await signUp(payload);
-    if (!result.ok) return { ok: false, error: result.error || 'Registration failed.' };
+    if (!result.ok) {
+      const message = result.error || 'Registration failed.';
+      setDataError(message);
+      return { ok: false, error: message };
+    }
     if (result.requiresEmailConfirmation) {
       return { ok: true, requiresEmailConfirmation: true };
     }
@@ -306,7 +317,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(async () => {
     const result = await signOut();
-    if (!result.ok) throw new Error(result.error || 'Logout failed.');
+    if (!result.ok) {
+      setDataError(result.error || 'Logout failed.');
+      return;
+    }
     setCurrentUser(null);
     setRentalRequests([]);
     setBrokerRequests([]);
@@ -320,6 +334,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [applyWorkspace]);
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<ActionResult> => {
+    const result = await sendResetEmail(email);
+    if (!result.ok) return { ok: false, error: result.error || 'Could not send the reset email.' };
+    return { ok: true };
+  }, []);
+
+  const updatePassword = useCallback(async (password: string): Promise<ActionResult> => {
+    const result = await updateAccountPassword(password);
+    if (!result.ok) return { ok: false, error: result.error || 'Could not update your password.' };
+    setDataError(null);
+    return { ok: true };
+  }, []);
+  const dismissPasswordRecovery = useCallback(() => setPasswordRecovery(false), []);
+
   const toggleFollowHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in to follow a listing.' };
     const alreadyFollowing = followedHouseIds.includes(houseId);
@@ -327,7 +355,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ? supabase.from('house_followers').delete().eq('house_id', houseId).eq('user_id', currentUser.id)
       : supabase.from('house_followers').insert({ house_id: houseId, user_id: currentUser.id });
     const { error } = await query;
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      setDataError(error.message);
+      return { ok: false, error: error.message };
+    }
     setFollowedHouseIds((prev) => alreadyFollowing ? prev.filter((id) => id !== houseId) : [...prev, houseId]);
     return { ok: true };
   }, [currentUser, followedHouseIds]);
@@ -391,12 +422,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         posted_by_role: currentUser.role,
         owner_client_id: payload.ownerClientId || null,
       }).select('*').single();
-      if (error) return { ok: false, error: error.message };
+      if (error) {
+        setDataError(error.message);
+        return { ok: false, error: error.message };
+      }
       const house = mapHouseRow(data);
       setHouses((prev) => [house, ...prev]);
       return { ok: true, data: house };
     } catch (error) {
-      return { ok: false, error: errorMessage(error) };
+      const message = errorMessage(error);
+      setDataError(message);
+      return { ok: false, error: message };
     }
   }, [currentUser, houses, uploadListingImages]);
 
@@ -412,6 +448,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const { error } = await supabase.from('houses').update({ price_monthly: newPrice }).eq('id', houseId);
     if (error) return { ok: false, error: error.message };
     setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, priceMonthly: newPrice, updatedAt: new Date().toISOString() } : house));
+    return { ok: true };
+  }, []);
+
+  const updateHouse = useCallback(async (
+    houseId: string,
+    updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>
+  ): Promise<ActionResult> => {
+    const payload: Record<string, unknown> = {};
+    const columns: [keyof typeof updates, string][] = [
+      ['title', 'title'], ['titleAm', 'title_am'], ['description', 'description'], ['descriptionAm', 'description_am'], ['address', 'address'],
+      ['subCity', 'sub_city'], ['neighborhood', 'neighborhood'], ['priceMonthly', 'price_monthly'],
+      ['furnished', 'furnished'], ['isGuestHouse', 'is_guest_house'], ['bedrooms', 'bedrooms'],
+      ['bathrooms', 'bathrooms'], ['areaSqm', 'area_sqm'],
+      ['stayDurationNote', 'stay_duration_note'], ['googleMapsUrl', 'google_maps_url'],
+    ];
+    columns.forEach(([key, column]) => {
+      const value = updates[key];
+      if (value !== undefined) payload[column] = value;
+    });
+    if (typeof payload.title === 'string' && !payload.title.trim()) return { ok: false, error: 'A listing title is required.' };
+    if (typeof payload.description === 'string' && !payload.description.trim()) return { ok: false, error: 'A listing description is required.' };
+    if (typeof payload.price_monthly === 'number' && (!Number.isFinite(payload.price_monthly) || payload.price_monthly <= 0)) return { ok: false, error: 'Enter a valid monthly rent.' };
+    const { data, error } = await supabase.from('houses').update(payload).eq('id', houseId).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    const updated = mapHouseRow(data);
+    setHouses((previous) => previous.map((house) => house.id === houseId ? updated : house));
     return { ok: true };
   }, []);
 
@@ -479,6 +541,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (error) return { ok: false, error: error.message };
     const request = mapRentalRequestRow(data);
     setRentalRequests((prev) => [request, ...prev]);
+    const threadKey = 'rental:' + request.id;
+    const { data: firstMessage, error: messageError } = await supabase.from('messages').insert({
+      thread_key: threadKey,
+      sender_id: currentUser.id,
+      receiver_id: house.postedById,
+      house_id: houseId,
+      body: request.initialMessage,
+    }).select('*').single();
+    if (messageError) {
+      setDataError('Your rental request was saved, but its opening message could not be sent: ' + messageError.message);
+    } else if (firstMessage) {
+      setMessages((prev) => [...prev, mapMessageRow(firstMessage)]);
+    }
     return { ok: true, data: request };
   }, [currentUser, houses]);
 
@@ -513,7 +588,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes,
     }).select('*').single();
     if (error) return { ok: false, error: error.message };
-    setBrokerRequests((prev) => [mapBrokerRequestRow(data), ...prev]);
+    const request = mapBrokerRequestRow(data);
+    setBrokerRequests((prev) => [request, ...prev]);
+    const openingMessage = 'Broker representation request — Location: ' + houseLocation +
+      ', expected rent: ' + expectedRent.toLocaleString() + ' ETB/month. ' +
+      (isFurnished ? 'Furnished' : 'Unfurnished') +
+      (isGuestHouse ? ', guest house.' : '.') + ' ' + notes;
+    const { data: message, error: messageError } = await supabase.from('messages').insert({
+      thread_key: 'broker:' + currentUser.id + ':' + brokerId,
+      sender_id: currentUser.id,
+      receiver_id: brokerId,
+      body: openingMessage,
+    }).select('*').single();
+    if (messageError) {
+      setDataError('Your broker request was saved, but its opening message could not be sent: ' + messageError.message);
+    } else if (message) {
+      setMessages((prev) => [...prev, mapMessageRow(message)]);
+    }
     return { ok: true };
   }, [currentUser, users]);
 
@@ -530,8 +621,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         match_request_id: request.id,
       });
       if (linkError && !linkError.message.toLowerCase().includes('duplicate')) {
-        return { ok: false, error: 'Request accepted, but the broker relationship could not be saved: ' + linkError.message };
+        const message = 'Request accepted, but the broker relationship could not be saved: ' + linkError.message;
+        setDataError(message);
+        return { ok: false, error: message };
       }
+      setUsers((previous) => previous.map((user) => {
+        if (user.id === request.brokerId) {
+          return { ...user, clientOwnerIds: Array.from(new Set([...(user.clientOwnerIds || []), request.ownerId])) };
+        }
+        if (user.id === request.ownerId) {
+          return { ...user, connectedBrokerIds: Array.from(new Set([...(user.connectedBrokerIds || []), request.brokerId])) };
+        }
+        return user;
+      }));
     }
     return { ok: true };
   }, []);
@@ -575,6 +677,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFilters,
     resetFilters,
     authLoading,
+    passwordRecovery,
+    requestPasswordReset,
+    updatePassword,
+    dismissPasswordRecovery,
     dataLoading,
     dataError,
     refreshData,
@@ -585,6 +691,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     createHouse,
     updateHouseStatus,
     updateHousePrice,
+    updateHouse,
     deleteHouse,
     updateProfile,
     getUserById,
@@ -597,8 +704,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
-    authLoading, dataLoading, dataError, refreshData, login, register, logout,
-    toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, deleteHouse,
+    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
+    toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
   ]);

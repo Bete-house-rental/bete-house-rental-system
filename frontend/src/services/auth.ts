@@ -202,3 +202,22 @@ export async function restoreSession(): Promise<User | null> {
   if (error || !data.session?.user) return null;
   return fetchUserProfile(data.session.user.id);
 }
+
+export async function requestPasswordReset(email: string): Promise<AuthResult> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+    return { ok: false, error: 'Enter a valid email address.' };
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+    redirectTo: window.location.origin,
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function updateAccountPassword(password: string): Promise<AuthResult> {
+  if (password.length < 8) {
+    return { ok: false, error: 'Your new password must contain at least 8 characters.' };
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}

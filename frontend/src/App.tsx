@@ -10,10 +10,11 @@ import { BrokerMatcherModal } from './components/BrokerMatcherModal';
 import { PostHouseModal } from './components/PostHouseModal';
 import { Dashboard } from './components/Dashboard';
 import { MessagesPanel } from './components/MessagesPanel';
+import { PasswordRecoveryPanel } from './components/PasswordRecoveryPanel';
 import { t } from './i18n/translations';
 
 const BeteAppContent: React.FC = () => {
-  const { language, currentUser } = useApp();
+  const { language, currentUser, houses, dataLoading, dataError, passwordRecovery } = useApp();
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
   );
@@ -37,6 +38,14 @@ const BeteAppContent: React.FC = () => {
       />
 
       <main className="flex-1">
+        {dataError && (
+          <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 sm:px-6">
+            {dataError}. The app code is ready to connect; the Supabase database still needs its setup scripts.
+          </div>
+        )}
+        {dataLoading && houses.length === 0 && !dataError && (
+          <p className="mx-auto max-w-7xl px-4 py-6 text-sm text-slate-500 sm:px-6">Loading Bete listings…</p>
+        )}
         {activeView === 'browse' && (
           <SearchAndBrowse
             onSelectHouse={(h) => setSelectedHouse(h)}
@@ -72,6 +81,8 @@ const BeteAppContent: React.FC = () => {
           <p>{t(language, 'footerScope')}</p>
         </div>
       </footer>
+
+      {passwordRecovery && <PasswordRecoveryPanel />}
 
       {selectedHouse && (
         <HouseDetailModal

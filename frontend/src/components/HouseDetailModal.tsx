@@ -48,6 +48,8 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   const [moveInDate, setMoveInDate] = useState('2027-01-10');
   const [messageText, setMessageText] = useState('');
   const [sentNotice, setSentNotice] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const poster = getUserById(house.postedById);
   const isFollowed = followedHouseIds.includes(house.id);
@@ -56,19 +58,34 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
     ? rentalRequests.find((r) => r.houseId === house.id && r.clientId === currentUser.id)
     : undefined;
 
-  const handleRequestSubmit = (e: React.FormEvent) => {
+  const handleRequestSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setActionError('');
     if (!currentUser) {
       onOpenAuth('login');
       return;
     }
-    const res = sendRentalRequest(house.id, desiredDuration, moveInDate, messageText);
-    if (res.ok && res.request) {
+    setSubmitting(true);
+    try {
+      const result = await sendRentalRequest(house.id, desiredDuration, moveInDate, messageText);
+      if (!result.ok) {
+        setActionError(result.error || 'Could not send your rental request.');
+        return;
+      }
       setSentNotice(true);
       setMessageText('');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not send your rental request.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
+  const handleToggleFollow = async () => {
+    setActionError('');
+    const result = await toggleFollowHouse(house.id);
+    if (!result.ok) setActionError(result.error || 'Could not update your saved listings.');
+  };
   const mapEmbedUrl = `https://maps.google.com/maps?q=${house.mapLat},${house.mapLng}&z=15&output=embed`;
 
   return (
@@ -92,7 +109,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
             <button
               onClick={() => {
                 if (!currentUser) onOpenAuth('login');
-                else toggleFollowHouse(house.id);
+                else void handleToggleFollow();
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
                 isFollowed
@@ -354,10 +371,11 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
 
                 <button
                   type="submit"
+                  disabled={submitting}
                   className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700"
                 >
                   <Send className="h-3.5 w-3.5" />
-                  {t(language, 'sendRentalRequest')}
+                  {submitting ? 'Sending…' : t(language, 'sendRentalRequest')}
                 </button>
               </form>
             )}

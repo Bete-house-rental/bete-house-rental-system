@@ -38,6 +38,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
     ? houses.filter((h) => h.postedById === currentUser.id).length
     : 0;
   const isOwnerLimitReached = currentUser?.role === 'owner' && ownerPostedCount >= 1;
+  const isBrokerUnverified = currentUser?.role === 'broker' && !currentUser.isLicensedVerified;
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -85,6 +86,17 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Choose a JPG, PNG, or WEBP image.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Each image must be 5 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setError('');
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -149,7 +161,14 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
         </div>
 
         <div className="overflow-y-auto p-6">
-          {isOwnerLimitReached ? (
+          {isBrokerUnverified ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
+              <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
+              <h3 className="mt-3 text-lg font-extrabold text-slate-900">Broker verification pending</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600">Your licence details have been submitted. The Bete team must verify your licence before you can publish property listings.</p>
+              <button type="button" onClick={onClose} className="mt-5 rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700">Close</button>
+            </div>
+          ) : isOwnerLimitReached ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
               <AlertCircle className="mx-auto h-10 w-10 text-amber-600" />
               <h3 className="mt-3 text-lg font-extrabold text-slate-900">
@@ -396,7 +415,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                   <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-100">
                     <Upload className="h-3.5 w-3.5" />
                     {t(language, 'uploadPhotoBtn')}
-                    <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileUpload} className="hidden" />
                   </label>
                 </div>
 

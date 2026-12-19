@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   Home,
   Lock,
   ShieldAlert,
@@ -27,7 +26,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onOwnerSignedUp,
   onAuthSuccess,
 }) => {
-  const { language, login, register } = useApp();
+  const { language, login, register, requestPasswordReset } = useApp();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   // true once the person picked "Owner" and must now choose Landlord or Broker
@@ -35,6 +34,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -139,6 +140,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSubmitting(false);
     }
   };
+  const handlePasswordResetRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setSuccessMessage('');
+    setSubmitting(true);
+    try {
+      const result = await requestPasswordReset(resetEmail);
+      if (!result.ok) {
+        setError(result.error || 'Could not send the password reset email.');
+        return;
+      }
+      setSuccessMessage('If an account exists for that email, Supabase will send a password reset link. Check your inbox.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the password reset email.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-xs sm:p-6">
       <div className="relative flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
@@ -149,14 +168,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={() => {
                 setMode('login');
-                setDemoOwnerOpen(false);
+                setForgotMode(false);
                 setError('');
+                setSuccessMessage('');
               }}
               className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
                 mode === 'login' ? 'bg-white text-teal-700 shadow-2xs' : 'text-slate-600'
               }`}
             >
-              {submitting ? 'Please wait…' : t(language, 'login')}
+              {t(language, 'login')}
             </button>
             <button
               type="button"
@@ -190,7 +210,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           )}
 
-          {mode === 'login' ? (
+          {mode === 'login' && forgotMode ? (
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-900">Reset your password</h2>
+              <p className="mt-1 text-xs text-slate-500">Enter the email address associated with your Bete account.</p>
+              <form onSubmit={handlePasswordResetRequest} className="mt-5 space-y-4">
+                <label className="block text-xs font-semibold text-slate-700">Email address
+                  <input type="email" required value={resetEmail} onChange={(event) => setResetEmail(event.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm" />
+                </label>
+                <button type="submit" disabled={submitting} className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white disabled:opacity-60">{submitting ? 'Sending…' : 'Send reset link'}</button>
+              </form>
+              <button type="button" onClick={() => { setForgotMode(false); setSuccessMessage(''); setError(''); }} className="mt-4 text-xs font-bold text-teal-700 hover:underline">Back to sign in</button>
+            </div>
+          ) : mode === 'login' ? (
             <div>
               <h2 className="text-xl font-extrabold text-slate-900">
                 {t(language, 'authLoginTitle')}
@@ -226,11 +258,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
+                  disabled={submitting}
+                  className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {submitting ? 'Please wait…' : t(language, 'login')}
                 </button>
               </form>
+              <button type="button" onClick={() => { setForgotMode(true); setResetEmail(loginEmail); setError(''); setSuccessMessage(''); }} className="mt-3 text-xs font-semibold text-teal-700 hover:underline">Forgot password?</button>
 
               <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                 Demo accounts are disabled. Create an account or sign in with your own credentials.
@@ -528,7 +562,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         value={licenseNumber}
                         onChange={(e) => {
                           setLicenseNumber(e.target.value);
-                          setLicenseVerifiedStep(false);
                         }}
                         placeholder="AA-BRK-2026-4410"
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono uppercase"
@@ -657,9 +690,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
+                disabled={submitting}
+                className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {t(language, 'createAccount')}
+                {submitting ? 'Creating account…' : t(language, 'createAccount')}
               </button>
             </form>
           )}

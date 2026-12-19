@@ -12,7 +12,8 @@ export interface User {
   name: string;
   email: string;
   phone: string;
-  password: string;
+  /** Passwords are handled by Supabase Auth and are never stored on profile objects. */
+  password?: string;
   createdAt: string;
 
   // Client (Tenant) fields
