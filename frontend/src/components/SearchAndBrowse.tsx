@@ -45,14 +45,19 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
     followedHouseIds,
     toggleFollowHouse,
     currentUser,
+    publicPreviews,
   } = useApp();
   const [draftFilters, setDraftFilters] = useState<SearchFilters>(filters);
   const [showFilters, setShowFilters] = useState(false);
-  const [results, setResults] = useState<Array<HouseListing | PublicHousePreview>>([]);
+  const [results, setResults] = useState<Array<HouseListing | PublicHousePreview>>(publicPreviews);
   const [loading, setLoading] = useState(true);
   const [searchError, setSearchError] = useState('');
 
   useEffect(() => setDraftFilters(filters), [filters]);
+
+  useEffect(() => {
+    if (!currentUser) setResults(publicPreviews);
+  }, [currentUser?.id, publicPreviews]);
 
   useEffect(() => {
     let active = true;
