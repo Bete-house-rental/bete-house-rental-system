@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { HouseListing } from './types';
 import { Navbar } from './components/Navbar';
@@ -13,7 +13,20 @@ import { MessagesPanel } from './components/MessagesPanel';
 import { PasswordRecoveryPanel } from './components/PasswordRecoveryPanel';
 import { t } from './i18n/translations';
 
+type Theme = 'light' | 'dark';
+
 const BeteAppContent: React.FC = () => {
+  const [theme, setTheme] = useState<Theme>(() => {
+    try { return localStorage.getItem('bete-theme') === 'dark' ? 'dark' : 'light'; }
+    catch { return 'light'; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('bete-theme', theme); } catch { /* Storage is optional. */ }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : 'light');
   const { language, currentUser, houses, dataLoading, dataError, passwordRecovery } = useApp();
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
@@ -35,6 +48,8 @@ const BeteAppContent: React.FC = () => {
         activeView={activeView}
         onNavigate={(view) => setActiveView(view)}
         onOpenAuth={(mode) => setAuthModalMode(mode)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
 
       <main className="flex-1">
