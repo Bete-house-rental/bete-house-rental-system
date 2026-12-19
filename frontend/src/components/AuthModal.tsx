@@ -14,7 +14,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { OwnerType, StayDuration, UserRole } from '../types';
+import { OwnerType, StayDuration, User as AppUser, UserRole } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
 import {
@@ -37,8 +37,7 @@ import {
 interface AuthModalProps {
   initialMode: 'login' | 'signup';
   onClose: () => void;
-  onOwnerSignedUp: () => void;
-  onAuthSuccess: () => void;
+  onAuthSuccess: (user: AppUser) => void;
 }
 
 type ModalMode = 'login' | 'signup' | 'forgot';
@@ -110,7 +109,6 @@ function createEmptySecurityDrafts(): SecurityQuestionDraft[] {
 export const AuthModal: React.FC<AuthModalProps> = ({
   initialMode,
   onClose,
-  onOwnerSignedUp,
   onAuthSuccess,
 }) => {
   const { language, login, register } = useApp();
@@ -120,6 +118,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [selectedOwnerType, setSelectedOwnerType] = useState<OwnerType | null>(null);
   const [error, setError] = useState('');
   const [warning, setWarning] = useState('');
+  const [pendingAuthUser, setPendingAuthUser] = useState<AppUser | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   // Predefined security questions catalog
@@ -263,11 +262,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setSubmitting(true);
     try {
       const res = await login(emailCheck.email, loginPassword);
-      if (!res.ok) {
+      if (!res.ok || !res.user) {
         setError(res.error || 'Login failed.');
         return;
       }
-      onAuthSuccess();
+      onAuthSuccess(res.user);
       onClose();
     } finally {
       setSubmitting(false);
@@ -356,22 +355,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         securityQuestions: sqCheck.normalized,
       });
 
-      if (!res.ok) {
+      if (!res.ok || !res.user) {
         setError(res.error || 'Registration failed.');
         return;
       }
 
       if (res.warning) {
+        setPendingAuthUser(res.user);
         setWarning(res.warning);
         return;
       }
 
       onClose();
-      if (isLandlordSignup) {
-        onOwnerSignedUp();
-      } else {
-        onAuthSuccess();
-      }
+      onAuthSuccess(res.user);
     } finally {
       setSubmitting(false);
     }
@@ -549,8 +545,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 onClick={() => {
                   onClose();
-                  if (isLandlordSignup) onOwnerSignedUp();
-                  else onAuthSuccess();
+                  if (pendingAuthUser) onAuthSuccess(pendingAuthUser);
                 }}
                 className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700"
               >

@@ -176,11 +176,14 @@ interface AppContextValue {
 
   // Auth (backed by Supabase Auth)
   authLoading: boolean;
-  login: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  login: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; user?: User; error?: string }>;
   register: (
     payload: RegisterPayload
   ) => Promise<{ ok: boolean; user?: User; error?: string; warning?: string }>;
-  logout: () => Promise<void>;
+  logout: () => Promise<{ ok: boolean; error?: string }>;
 
   // Houses
   toggleFollowHouse: (houseId: string) => void;
@@ -307,7 +310,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     setCurrentUser(res.data);
     upsertUser(res.data);
-    return { ok: true };
+    return { ok: true, user: res.data };
   };
 
   const register = async (payload: RegisterPayload) => {
@@ -321,8 +324,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = async () => {
-    await logoutFromSupabase();
+    const res = await logoutFromSupabase();
+    if (!res.ok) return res;
     setCurrentUser(null);
+    return { ok: true };
   };
 
   const toggleFollowHouse = (houseId: string) => {
