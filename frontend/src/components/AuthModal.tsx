@@ -690,9 +690,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
+                disabled={submitting}
+                className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {t(language, 'createAccount')}
+                {submitting ? 'Creating account…' : t(language, 'createAccount')}
               </button>
             </form>
           )}
