@@ -494,6 +494,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (error) return { ok: false, error: error.message };
     const request = mapRentalRequestRow(data);
     setRentalRequests((prev) => [request, ...prev]);
+    const threadKey = 'rental:' + request.id;
+    const { data: firstMessage, error: messageError } = await supabase.from('messages').insert({
+      thread_key: threadKey,
+      sender_id: currentUser.id,
+      receiver_id: house.postedById,
+      house_id: houseId,
+      body: request.initialMessage,
+    }).select('*').single();
+    if (messageError) {
+      setDataError('Your rental request was saved, but its opening message could not be sent: ' + messageError.message);
+    } else if (firstMessage) {
+      setMessages((prev) => [...prev, mapMessageRow(firstMessage)]);
+    }
     return { ok: true, data: request };
   }, [currentUser, houses]);
 
@@ -528,7 +541,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       notes,
     }).select('*').single();
     if (error) return { ok: false, error: error.message };
-    setBrokerRequests((prev) => [mapBrokerRequestRow(data), ...prev]);
+    const request = mapBrokerRequestRow(data);
+    setBrokerRequests((prev) => [request, ...prev]);
+    const openingMessage = 'Broker representation request — Location: ' + houseLocation +
+      ', expected rent: ' + expectedRent.toLocaleString() + ' ETB/month. ' +
+      (isFurnished ? 'Furnished' : 'Unfurnished') +
+      (isGuestHouse ? ', guest house.' : '.') + ' ' + notes;
+    const { data: message, error: messageError } = await supabase.from('messages').insert({
+      thread_key: 'broker:' + currentUser.id + ':' + brokerId,
+      sender_id: currentUser.id,
+      receiver_id: brokerId,
+      body: openingMessage,
+    }).select('*').single();
+    if (messageError) {
+      setDataError('Your broker request was saved, but its opening message could not be sent: ' + messageError.message);
+    } else if (message) {
+      setMessages((prev) => [...prev, mapMessageRow(message)]);
+    }
     return { ok: true };
   }, [currentUser, users]);
 
@@ -549,6 +578,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDataError(message);
         return { ok: false, error: message };
       }
+      setUsers((previous) => previous.map((user) => {
+        if (user.id === request.brokerId) {
+          return { ...user, clientOwnerIds: Array.from(new Set([...(user.clientOwnerIds || []), request.ownerId])) };
+        }
+        if (user.id === request.ownerId) {
+          return { ...user, connectedBrokerIds: Array.from(new Set([...(user.connectedBrokerIds || []), request.brokerId])) };
+        }
+        return user;
+      }));
     }
     return { ok: true };
   }, []);
