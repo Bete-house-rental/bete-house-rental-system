@@ -40,14 +40,21 @@ export const BrokerMatcherModal: React.FC<BrokerMatcherModalProps> = ({
   }, [users, location, isGuestHouse, isFurnished]);
 
   const handleRequestBroker = async (brokerId: string) => {
+    if (sending) return false;
     setRequestError('');
     setSending(true);
-    const result = await sendBrokerMatchRequest(
-      brokerId, location, Number(expectedRent) || 35000, isFurnished, isGuestHouse, propertyType, notes
-    );
-    setSending(false);
-    if (!result.ok) setRequestError(result.error || 'Could not send the broker request.');
-    return result.ok;
+    try {
+      const result = await sendBrokerMatchRequest(
+        brokerId, location, Number(expectedRent) || 35000, isFurnished, isGuestHouse, propertyType, notes
+      );
+      if (!result.ok) setRequestError(result.error || 'Could not send the broker request.');
+      return result.ok;
+    } catch (error) {
+      setRequestError(error instanceof Error ? error.message : 'Could not send the broker request.');
+      return false;
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -211,8 +218,9 @@ export const BrokerMatcherModal: React.FC<BrokerMatcherModalProps> = ({
                       ) : (
                         <button
                           type="button"
+                          disabled={sending}
                           onClick={() => void handleRequestBroker(broker.id)}
-                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700"
+                          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-xs font-bold text-white hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           <Send className="h-3.5 w-3.5" />
                           {sending ? 'Sending…' : t(language, 'sendBrokerRequestBtn')}
@@ -222,6 +230,7 @@ export const BrokerMatcherModal: React.FC<BrokerMatcherModalProps> = ({
                       {broker.allowDirectText ? (
                         <button
                           type="button"
+                          disabled={sending}
                           onClick={async () => {
                             if (!existingReq) {
                               const sent = await handleRequestBroker(broker.id);
