@@ -180,9 +180,22 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
 
   (linksResult.data || []).forEach((link: Row) => {
     const broker = users.find((user) => user.id === link.broker_id);
-    const owner = users.find((user) => user.id === link.owner_id);
+    let owner = users.find((user) => user.id === link.owner_id);
+    // The public profile view intentionally hides unrelated owner profiles.
+    // A broker may still need a safe placeholder for an accepted representation link.
+    if (!owner) {
+      owner = {
+        id: link.owner_id,
+        role: 'owner',
+        name: 'Connected owner',
+        email: '',
+        phone: '',
+        createdAt: new Date().toISOString(),
+      };
+      users.push(owner);
+    }
     if (broker) broker.clientOwnerIds = [...(broker.clientOwnerIds || []), link.owner_id];
-    if (owner) owner.connectedBrokerIds = [...(owner.connectedBrokerIds || []), link.broker_id];
+    owner.connectedBrokerIds = [...(owner.connectedBrokerIds || []), link.broker_id];
   });
 
   return {
