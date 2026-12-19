@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   AppNotification,
   BrokerMatchRequest,
@@ -11,52 +11,27 @@ import {
   User,
   UserRole,
 } from '../types';
+import { supabase } from '../lib/supabase';
+import { fetchUserProfile, signIn, signOut, signUp } from '../services/auth';
 import {
-  SEED_BROKER_REQUESTS,
-  SEED_HOUSES,
-  SEED_MESSAGES,
-  SEED_NOTIFICATIONS,
-  SEED_RENTAL_REQUESTS,
-  SEED_USERS,
-} from '../data/seedData';
+  loadWorkspace,
+  mapBrokerRequestRow,
+  mapHouseRow,
+  mapMessageRow,
+  mapNotificationRow,
+  mapRentalRequestRow,
+} from '../services/appData';
 
-const STORAGE_KEY = 'bete_rental_store_v1';
-
-interface PersistedState {
-  users: User[];
-  houses: HouseListing[];
-  rentalRequests: RentalRequest[];
-  brokerRequests: BrokerMatchRequest[];
-  messages: ChatMessage[];
-  notifications: AppNotification[];
-  followedHouseIds: Record<string, string[]>;
-  currentUserId: string | null;
-  language: Language;
-}
-
-function loadInitialState(): PersistedState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      return JSON.parse(raw) as PersistedState;
-    }
-  } catch {
-    // Fallback to seed data
-  }
-  return {
-    users: SEED_USERS,
-    houses: SEED_HOUSES,
-    rentalRequests: SEED_RENTAL_REQUESTS,
-    brokerRequests: SEED_BROKER_REQUESTS,
-    messages: SEED_MESSAGES,
-    notifications: SEED_NOTIFICATIONS,
-    followedHouseIds: {
-      'client-1': ['house-1', 'house-4'],
-    },
-    currentUserId: null,
-    language: 'en',
-  };
-}
+const DEFAULT_FILTERS: SearchFilters = {
+  query: '',
+  subCity: 'all',
+  furnished: 'all',
+  guestHouse: 'all',
+  minPrice: '',
+  maxPrice: '',
+  duration: 'all',
+  status: 'all',
+};
 
 export interface RegisterPayload {
   role: UserRole;
@@ -64,21 +39,18 @@ export interface RegisterPayload {
   email: string;
   phone: string;
   password: string;
-  // Client
   phonePrivate?: boolean;
   preferredSubCity?: string;
   budgetMax?: number;
   preferredFurnished?: 'any' | 'furnished' | 'unfurnished';
   preferredDuration?: 'flexible' | 'short' | '6_months' | '1_year_plus';
   householdSize?: string;
-  // Broker
   licenseNumber?: string;
   licenseAuthority?: string;
   operatingSubCities?: string[];
   specialization?: string;
   allowDirectText?: boolean;
   bio?: string;
-  // Owner
   ownerSubCity?: string;
   ownerRentEstimate?: number;
 }
@@ -105,6 +77,12 @@ export interface CreateHousePayload {
   ownerClientId?: string;
 }
 
+interface ActionResult<T = void> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+}
+
 interface AppContextValue {
   language: Language;
   toggleLanguage: () => void;
@@ -120,432 +98,398 @@ interface AppContextValue {
   filters: SearchFilters;
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
-
-  // Auth
-  login: (email: string, password: string) => { ok: boolean; error?: string };
-  demoLogin: (role: UserRole) => void;
-  register: (payload: RegisterPayload) => { ok: boolean; user?: User; error?: string };
-  logout: () => void;
-
-  // Houses
-  toggleFollowHouse: (houseId: string) => void;
-  createHouse: (payload: CreateHousePayload) => { ok: boolean; house?: HouseListing; error?: string };
-  updateHouseStatus: (houseId: string, status: ListingStatus) => void;
-  updateHousePrice: (houseId: string, newPrice: number) => void;
+  authLoading: boolean;
+  dataLoading: boolean;
+  dataError: string | null;
+  refreshData: () => Promise<void>;
+  login: (email: string, password: string) => Promise<ActionResult<User>>;
+  register: (payload: RegisterPayload) => Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }>;
+  logout: () => Promise<void>;
+  toggleFollowHouse: (houseId: string) => Promise<ActionResult>;
+  createHouse: (payload: CreateHousePayload) => Promise<ActionResult<HouseListing>>;
+  updateHouseStatus: (houseId: string, status: ListingStatus) => Promise<ActionResult>;
+  updateHousePrice: (houseId: string, newPrice: number) => Promise<ActionResult>;
+  deleteHouse: (houseId: string) => Promise<ActionResult>;
+  updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
   getUserById: (id: string) => User | undefined;
-
-  // Requests & Messaging
-  sendRentalRequest: (
-    houseId: string,
-    desiredDuration: string,
-    moveInDate: string,
-    initialMessage: string
-  ) => { ok: boolean; request?: RentalRequest; error?: string };
-  updateRentalRequestStatus: (
-    requestId: string,
-    status: RentalRequest['status']
-  ) => void;
-  sendBrokerMatchRequest: (
-    brokerId: string,
-    houseLocation: string,
-    expectedRent: number,
-    isFurnished: boolean,
-    isGuestHouse: boolean,
-    propertyType: string,
-    notes: string
-  ) => { ok: boolean; error?: string };
-  respondToBrokerRequest: (requestId: string, accept: boolean) => void;
-  sendMessage: (
-    threadKey: string,
-    receiverId: string,
-    text: string,
-    houseId?: string
-  ) => void;
-  markAllNotificationsRead: () => void;
+  sendRentalRequest: (houseId: string, desiredDuration: string, moveInDate: string, initialMessage: string) => Promise<ActionResult<RentalRequest>>;
+  updateRentalRequestStatus: (requestId: string, status: RentalRequest['status']) => Promise<ActionResult>;
+  sendBrokerMatchRequest: (brokerId: string, houseLocation: string, expectedRent: number, isFurnished: boolean, isGuestHouse: boolean, propertyType: string, notes: string) => Promise<ActionResult>;
+  respondToBrokerRequest: (requestId: string, accept: boolean) => Promise<ActionResult>;
+  sendMessage: (threadKey: string, receiverId: string, text: string, houseId?: string) => Promise<ActionResult>;
+  markAllNotificationsRead: () => Promise<ActionResult>;
 }
-
-const DEFAULT_FILTERS: SearchFilters = {
-  query: '',
-  subCity: 'all',
-  furnished: 'all',
-  guestHouse: 'all',
-  minPrice: '',
-  maxPrice: '',
-  duration: 'all',
-  status: 'all',
-};
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
+function getInitialLanguage(): Language {
+  try {
+    return localStorage.getItem('bete_language') === 'am' ? 'am' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<PersistedState>(() => loadInitialState());
+  const [language, setLanguageState] = useState<Language>(getInitialLanguage);
+  const [users, setUsers] = useState<User[]>([]);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [houses, setHouses] = useState<HouseListing[]>([]);
+  const [rentalRequests, setRentalRequests] = useState<RentalRequest[]>([]);
+  const [brokerRequests, setBrokerRequests] = useState<BrokerMatchRequest[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [followedHouseIds, setFollowedHouseIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState<string | null>(null);
+
+  const setLanguage = useCallback((next: Language) => {
+    setLanguageState(next);
+    try {
+      localStorage.setItem('bete_language', next);
+    } catch {
+      // Language preference is optional.
+    }
+  }, []);
+
+  const toggleLanguage = useCallback(() => {
+    setLanguage(language === 'en' ? 'am' : 'en');
+  }, [language, setLanguage]);
+
+  const resetFilters = useCallback(() => setFilters(DEFAULT_FILTERS), []);
+
+  const applyWorkspace = useCallback((data: Awaited<ReturnType<typeof loadWorkspace>>) => {
+    setUsers(data.users);
+    setHouses(data.houses);
+    setRentalRequests(data.rentalRequests);
+    setBrokerRequests(data.brokerRequests);
+    setMessages(data.messages);
+    setNotifications(data.notifications);
+    setFollowedHouseIds(data.followedHouseIds);
+    setDataError(null);
+  }, []);
+
+  const refreshData = useCallback(async () => {
+    setDataLoading(true);
+    try {
+      const data = await loadWorkspace(currentUser?.id);
+      applyWorkspace(data);
+    } catch (error) {
+      setDataError(errorMessage(error));
+    } finally {
+      setDataLoading(false);
+    }
+  }, [applyWorkspace, currentUser?.id]);
+
+  const refreshDataRef = React.useRef(refreshData);
+  useEffect(() => {
+    refreshDataRef.current = refreshData;
+  }, [refreshData]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [state]);
+    let active = true;
 
-  const currentUser = state.users.find((u) => u.id === state.currentUserId) ?? null;
-
-  const toggleLanguage = () => {
-    setState((prev) => ({
-      ...prev,
-      language: prev.language === 'en' ? 'am' : 'en',
-    }));
-  };
-
-  const setLanguage = (language: Language) => {
-    setState((prev) => ({ ...prev, language }));
-  };
-
-  const resetFilters = () => setFilters(DEFAULT_FILTERS);
-
-  const getUserById = (id: string) => state.users.find((u) => u.id === id);
-
-  const login = (email: string, password: string) => {
-    const found = state.users.find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
-    );
-    if (!found) {
-      return { ok: false, error: 'Invalid email or password.' };
-    }
-    setState((prev) => ({ ...prev, currentUserId: found.id }));
-    return { ok: true };
-  };
-
-  const demoLogin = (role: UserRole) => {
-    const demoUser = state.users.find((u) => u.role === role);
-    if (demoUser) {
-      setState((prev) => ({ ...prev, currentUserId: demoUser.id }));
-    }
-  };
-
-  const register = (payload: RegisterPayload) => {
-    const exists = state.users.some(
-      (u) => u.email.toLowerCase() === payload.email.trim().toLowerCase()
-    );
-    if (exists) {
-      return { ok: false, error: 'An account with this email already exists.' };
-    }
-
-    if (payload.role === 'broker') {
-      const lic = (payload.licenseNumber || '').trim().toUpperCase();
-      if (!(lic.startsWith('AA-BRK') || lic.startsWith('BRK-')) || lic.length < 6) {
-        return {
-          ok: false,
-          error:
-            'Broker license check failed. Enter an authorized license (e.g. AA-BRK-2026-1042 or BRK-XXXX).',
-        };
+    const restore = async () => {
+      setAuthLoading(true);
+      try {
+        const { data } = await supabase.auth.getSession();
+        const user = data.session?.user ? await fetchUserProfile(data.session.user.id) : null;
+        if (!active) return;
+        setCurrentUser(user);
+        const workspace = await loadWorkspace(user?.id);
+        if (active) applyWorkspace(workspace);
+      } catch (error) {
+        if (active) setDataError(errorMessage(error));
+      } finally {
+        if (active) {
+          setAuthLoading(false);
+          setDataLoading(false);
+        }
       }
-    }
-
-    const newUser: User = {
-      id: `${payload.role}-${Date.now()}`,
-      role: payload.role,
-      name: payload.name.trim(),
-      email: payload.email.trim(),
-      phone: payload.phone.trim(),
-      password: payload.password,
-      createdAt: new Date().toISOString(),
-      ...(payload.role === 'client'
-        ? {
-            phonePrivate: Boolean(payload.phonePrivate),
-            preferredSubCity: payload.preferredSubCity || 'Bole',
-            budgetMax: payload.budgetMax || 50000,
-            preferredFurnished: payload.preferredFurnished || 'any',
-            preferredDuration: payload.preferredDuration || 'flexible',
-            householdSize: payload.householdSize || '1-2 people',
-          }
-        : {}),
-      ...(payload.role === 'broker'
-        ? {
-            licenseNumber: (payload.licenseNumber || '').trim().toUpperCase(),
-            licenseAuthority: payload.licenseAuthority || 'Addis Ababa Trade & Industry Bureau',
-            isLicensedVerified: true,
-            operatingSubCities:
-              payload.operatingSubCities && payload.operatingSubCities.length > 0
-                ? payload.operatingSubCities
-                : ['Bole', 'Yeka'],
-            specialization: payload.specialization || 'Residential & Apartments',
-            allowDirectText: payload.allowDirectText ?? true,
-            bio: payload.bio || 'Licensed Addis Ababa real estate broker on Bete.',
-            clientOwnerIds: [],
-          }
-        : {}),
-      ...(payload.role === 'owner'
-        ? {
-            ownerSubCity: payload.ownerSubCity || 'Bole',
-            ownerRentEstimate: payload.ownerRentEstimate || 35000,
-            connectedBrokerIds: [],
-          }
-        : {}),
     };
 
-    setState((prev) => ({
-      ...prev,
-      users: [...prev.users, newUser],
-      currentUserId: newUser.id,
-    }));
+    void restore();
 
-    return { ok: true, user: newUser };
-  };
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      Promise.resolve().then(async () => {
+        if (!active) return;
+        if (!session?.user) {
+          setCurrentUser(null);
+          try {
+            const workspace = await loadWorkspace(null);
+            if (active) applyWorkspace(workspace);
+          } catch (error) {
+            if (active) setDataError(errorMessage(error));
+          }
+          return;
+        }
 
-  const logout = () => {
-    setState((prev) => ({ ...prev, currentUserId: null }));
-  };
-
-  const toggleFollowHouse = (houseId: string) => {
-    if (!currentUser) return;
-    setState((prev) => {
-      const currentList = prev.followedHouseIds[currentUser.id] || [];
-      const exists = currentList.includes(houseId);
-      const nextList = exists
-        ? currentList.filter((id) => id !== houseId)
-        : [...currentList, houseId];
-      return {
-        ...prev,
-        followedHouseIds: {
-          ...prev.followedHouseIds,
-          [currentUser.id]: nextList,
-        },
-      };
-    });
-  };
-
-  const createHouse = (payload: CreateHousePayload) => {
-    if (!currentUser || (currentUser.role !== 'broker' && currentUser.role !== 'owner')) {
-      return { ok: false, error: 'Only verified brokers or house owners can post houses.' };
-    }
-
-    if (currentUser.role === 'owner') {
-      const existingCount = state.houses.filter((h) => h.postedById === currentUser.id).length;
-      if (existingCount >= 1) {
-        return {
-          ok: false,
-          error:
-            'House owners can only post 1 house directly. Update your existing listing status or connect with a broker.',
-        };
-      }
-    }
-
-    const newHouse: HouseListing = {
-      id: `house-${Date.now()}`,
-      title: payload.title.trim(),
-      titleAm: payload.titleAm?.trim() || payload.title.trim(),
-      description: payload.description.trim(),
-      descriptionAm: payload.descriptionAm?.trim() || payload.description.trim(),
-      address: payload.address.trim(),
-      subCity: payload.subCity,
-      neighborhood: payload.neighborhood.trim() || payload.subCity,
-      priceMonthly: Number(payload.priceMonthly),
-      furnished: payload.furnished,
-      isGuestHouse: payload.isGuestHouse,
-      bedrooms: Number(payload.bedrooms) || 1,
-      bathrooms: Number(payload.bathrooms) || 1,
-      areaSqm: Number(payload.areaSqm) || 75,
-      stayDurationNote: payload.stayDurationNote,
-      status: 'available',
-      images:
-        payload.images.length > 0
-          ? payload.images
-          : [
-              'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1000&q=80',
-            ],
-      mapLat: payload.mapLat,
-      mapLng: payload.mapLng,
-      googleMapsUrl:
-        payload.googleMapsUrl.trim() ||
-        `https://www.google.com/maps?q=${payload.mapLat},${payload.mapLng}`,
-      postedById: currentUser.id,
-      postedByRole: currentUser.role,
-      ownerClientId: payload.ownerClientId,
-      updatedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      houses: [newHouse, ...prev.houses],
-    }));
-
-    return { ok: true, house: newHouse };
-  };
-
-  const notifyHouseFollowers = (
-    prev: PersistedState,
-    house: HouseListing,
-    type: 'status_change' | 'price_change',
-    titleEn: string,
-    titleAm: string,
-    bodyEn: string,
-    bodyAm: string
-  ): AppNotification[] => {
-    const followerUserIds = new Set<string>();
-    Object.entries(prev.followedHouseIds).forEach(([userId, ids]) => {
-      if (ids.includes(house.id)) followerUserIds.add(userId);
-    });
-    prev.rentalRequests
-      .filter((r) => r.houseId === house.id)
-      .forEach((r) => followerUserIds.add(r.clientId));
-
-    const created: AppNotification[] = [];
-    followerUserIds.forEach((uid) => {
-      if (uid === currentUser?.id) return;
-      created.push({
-        id: `notif-${Date.now()}-${uid}`,
-        userId: uid,
-        type,
-        titleEn,
-        titleAm,
-        bodyEn,
-        bodyAm,
-        houseId: house.id,
-        read: false,
-        createdAt: new Date().toISOString(),
+        try {
+          const profile = await fetchUserProfile(session.user.id);
+          if (!active) return;
+          setCurrentUser(profile);
+          const workspace = await loadWorkspace(session.user.id);
+          if (active) applyWorkspace(workspace);
+        } catch (error) {
+          if (active) setDataError(errorMessage(error));
+        } finally {
+          if (active) {
+            setAuthLoading(false);
+            setDataLoading(false);
+          }
+        }
       });
     });
-    return created;
-  };
 
-  const updateHouseStatus = (houseId: string, status: ListingStatus) => {
-    setState((prev) => {
-      const target = prev.houses.find((h) => h.id === houseId);
-      if (!target || target.status === status) return prev;
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, [applyWorkspace]);
 
-      const updatedHouses = prev.houses.map((h) =>
-        h.id === houseId ? { ...h, status, updatedAt: new Date().toISOString() } : h
-      );
+  useEffect(() => {
+    if (!currentUser) return;
+    const channel = supabase
+      .channel('bete-live-' + currentUser.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'houses' }, () => {
+        void refreshDataRef.current();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => {
+        void refreshDataRef.current();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + currentUser.id }, () => {
+        void refreshDataRef.current();
+      })
+      .subscribe();
 
-      const statusEn =
-        status === 'available' ? 'Available' : status === 'reserved' ? 'Reserved' : 'Not Available';
-      const statusAm =
-        status === 'available'
-          ? 'ክፍት (Available)'
-          : status === 'reserved'
-          ? 'ተይዟል (Reserved)'
-          : 'አይገኝም / ተከራይቷል';
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [currentUser?.id]);
 
-      const newNotifs = notifyHouseFollowers(
-        prev,
-        target,
-        'status_change',
-        `House status updated: ${statusEn}`,
-        `የቤት ሁኔታ ተቀይሯል: ${statusAm}`,
-        `${target.title} is now marked as ${statusEn}.`,
-        `${target.titleAm || target.title} አሁን "${statusAm}" ተብሏል።`
-      );
+  const getUserById = useCallback((id: string) => users.find((user) => user.id === id), [users]);
 
-      return {
-        ...prev,
-        houses: updatedHouses,
-        notifications: [...newNotifs, ...prev.notifications],
-      };
+  const login = useCallback(async (email: string, password: string): Promise<ActionResult<User>> => {
+    const result = await signIn(email, password);
+    if (!result.ok || !result.data) return { ok: false, error: result.error || 'Login failed.' };
+    setCurrentUser(result.data);
+    try {
+      applyWorkspace(await loadWorkspace(result.data.id));
+    } catch (error) {
+      setDataError(errorMessage(error));
+    }
+    return { ok: true, data: result.data };
+  }, [applyWorkspace]);
+
+  const register = useCallback(async (payload: RegisterPayload): Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }> => {
+    const result = await signUp(payload);
+    if (!result.ok) return { ok: false, error: result.error || 'Registration failed.' };
+    if (result.requiresEmailConfirmation) {
+      return { ok: true, requiresEmailConfirmation: true };
+    }
+    if (result.data) {
+      setCurrentUser(result.data);
+      try {
+        applyWorkspace(await loadWorkspace(result.data.id));
+      } catch (error) {
+        setDataError(errorMessage(error));
+      }
+    }
+    return { ok: true, data: result.data };
+  }, [applyWorkspace]);
+
+  const logout = useCallback(async () => {
+    const result = await signOut();
+    if (!result.ok) throw new Error(result.error || 'Logout failed.');
+    setCurrentUser(null);
+    setRentalRequests([]);
+    setBrokerRequests([]);
+    setMessages([]);
+    setNotifications([]);
+    setFollowedHouseIds([]);
+    try {
+      applyWorkspace(await loadWorkspace(null));
+    } catch (error) {
+      setDataError(errorMessage(error));
+    }
+  }, [applyWorkspace]);
+
+  const toggleFollowHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in to follow a listing.' };
+    const alreadyFollowing = followedHouseIds.includes(houseId);
+    const query = alreadyFollowing
+      ? supabase.from('house_followers').delete().eq('house_id', houseId).eq('user_id', currentUser.id)
+      : supabase.from('house_followers').insert({ house_id: houseId, user_id: currentUser.id });
+    const { error } = await query;
+    if (error) return { ok: false, error: error.message };
+    setFollowedHouseIds((prev) => alreadyFollowing ? prev.filter((id) => id !== houseId) : [...prev, houseId]);
+    return { ok: true };
+  }, [currentUser, followedHouseIds]);
+
+  const uploadListingImages = useCallback(async (images: string[], userId: string): Promise<string[]> => {
+    const stored: string[] = [];
+    for (const image of images) {
+      if (!image.startsWith('data:')) {
+        stored.push(image);
+        continue;
+      }
+      const response = await fetch(image);
+      const blob = await response.blob();
+      if (blob.size > 5 * 1024 * 1024) throw new Error('Each property image must be 5 MB or smaller.');
+      const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+      const filePath = userId + '/' + crypto.randomUUID() + '.' + extension;
+      const { error } = await supabase.storage.from('property-images').upload(filePath, blob, {
+        contentType: blob.type || 'image/jpeg',
+        upsert: false,
+      });
+      if (error) throw new Error('Image upload failed: ' + error.message);
+      const { data } = supabase.storage.from('property-images').getPublicUrl(filePath);
+      stored.push(data.publicUrl);
+    }
+    return stored;
+  }, []);
+
+  const createHouse = useCallback(async (payload: CreateHousePayload): Promise<ActionResult<HouseListing>> => {
+    if (!currentUser || (currentUser.role !== 'broker' && currentUser.role !== 'owner')) {
+      return { ok: false, error: 'Only brokers and house owners can publish listings.' };
+    }
+    if (currentUser.role === 'broker' && !currentUser.isLicensedVerified) {
+      return { ok: false, error: 'Your broker licence is awaiting verification. You can publish listings after approval.' };
+    }
+    if (currentUser.role === 'owner' && houses.filter((house) => house.postedById === currentUser.id).length >= 1) {
+      return { ok: false, error: 'House owners can publish one direct listing. Contact a broker to manage additional properties.' };
+    }
+
+    try {
+      const images = await uploadListingImages(payload.images, currentUser.id);
+      const { data, error } = await supabase.from('houses').insert({
+        title: payload.title.trim(),
+        title_am: payload.titleAm?.trim() || payload.title.trim(),
+        description: payload.description.trim(),
+        description_am: payload.descriptionAm?.trim() || payload.description.trim(),
+        address: payload.address.trim(),
+        sub_city: payload.subCity,
+        neighborhood: payload.neighborhood.trim() || payload.subCity,
+        price_monthly: Number(payload.priceMonthly),
+        furnished: payload.furnished,
+        is_guest_house: payload.isGuestHouse,
+        bedrooms: Number(payload.bedrooms),
+        bathrooms: Number(payload.bathrooms),
+        area_sqm: Number(payload.areaSqm),
+        stay_duration_note: payload.stayDurationNote,
+        images,
+        map_lat: Number(payload.mapLat),
+        map_lng: Number(payload.mapLng),
+        google_maps_url: payload.googleMapsUrl.trim() || 'https://www.google.com/maps?q=' + payload.mapLat + ',' + payload.mapLng,
+        posted_by: currentUser.id,
+        posted_by_role: currentUser.role,
+        owner_client_id: payload.ownerClientId || null,
+      }).select('*').single();
+      if (error) return { ok: false, error: error.message };
+      const house = mapHouseRow(data);
+      setHouses((prev) => [house, ...prev]);
+      return { ok: true, data: house };
+    } catch (error) {
+      return { ok: false, error: errorMessage(error) };
+    }
+  }, [currentUser, houses, uploadListingImages]);
+
+  const updateHouseStatus = useCallback(async (houseId: string, status: ListingStatus): Promise<ActionResult> => {
+    const { error } = await supabase.from('houses').update({ status }).eq('id', houseId);
+    if (error) return { ok: false, error: error.message };
+    setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, status, updatedAt: new Date().toISOString() } : house));
+    return { ok: true };
+  }, []);
+
+  const updateHousePrice = useCallback(async (houseId: string, newPrice: number): Promise<ActionResult> => {
+    if (!Number.isFinite(newPrice) || newPrice <= 0) return { ok: false, error: 'Enter a valid monthly rent.' };
+    const { error } = await supabase.from('houses').update({ price_monthly: newPrice }).eq('id', houseId);
+    if (error) return { ok: false, error: error.message };
+    setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, priceMonthly: newPrice, updatedAt: new Date().toISOString() } : house));
+    return { ok: true };
+  }, []);
+
+  const deleteHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
+    const house = houses.find((item) => item.id === houseId);
+    const { error } = await supabase.from('houses').delete().eq('id', houseId);
+    if (error) return { ok: false, error: error.message };
+    setHouses((prev) => prev.filter((item) => item.id !== houseId));
+    if (house?.images?.length) {
+      const bucketPrefix = '/storage/v1/object/public/property-images/';
+      const paths = house.images.flatMap((url) => {
+        const index = url.indexOf(bucketPrefix);
+        return index >= 0 ? [url.slice(index + bucketPrefix.length)] : [];
+      });
+      if (paths.length) await supabase.storage.from('property-images').remove(paths);
+    }
+    return { ok: true };
+  }, [houses]);
+
+  const updateProfile = useCallback(async (updates: Parameters<AppContextValue['updateProfile']>[0]): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const payload: Record<string, unknown> = {};
+    const fields: [keyof typeof updates, string][] = [
+      ['name', 'full_name'], ['phone', 'phone'], ['phonePrivate', 'phone_private'],
+      ['preferredSubCity', 'preferred_sub_city'], ['budgetMax', 'budget_max'],
+      ['preferredFurnished', 'preferred_furnished'], ['preferredDuration', 'preferred_duration'],
+      ['householdSize', 'household_size'], ['ownerSubCity', 'owner_sub_city'],
+      ['ownerRentEstimate', 'owner_rent_estimate'], ['operatingSubCities', 'operating_sub_cities'],
+      ['specialization', 'specialization'], ['allowDirectText', 'allow_direct_text'],
+      ['bio', 'bio'], ['commissionNote', 'commission_note'],
+    ];
+    fields.forEach(([key, column]) => {
+      const value = updates[key];
+      if (value !== undefined) payload[column] = value;
     });
-  };
+    const { data, error } = await supabase.from('profiles').update(payload).eq('id', currentUser.id).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    const refreshed = await fetchUserProfile(currentUser.id);
+    if (refreshed) {
+      setCurrentUser(refreshed);
+      setUsers((prev) => prev.map((user) => user.id === refreshed.id ? { ...user, ...refreshed } : user));
+    }
+    void data;
+    return { ok: true };
+  }, [currentUser]);
 
-  const updateHousePrice = (houseId: string, newPrice: number) => {
-    if (!newPrice || newPrice <= 0) return;
-    setState((prev) => {
-      const target = prev.houses.find((h) => h.id === houseId);
-      if (!target || target.priceMonthly === newPrice) return prev;
-
-      const updatedHouses = prev.houses.map((h) =>
-        h.id === houseId
-          ? { ...h, priceMonthly: newPrice, updatedAt: new Date().toISOString() }
-          : h
-      );
-
-      const newNotifs = notifyHouseFollowers(
-        prev,
-        target,
-        'price_change',
-        `Price updated: ${newPrice.toLocaleString()} ETB/mo`,
-        `ዋጋ ተቀይሯል: ${newPrice.toLocaleString()} ብር/ወር`,
-        `${target.title} rent changed from ${target.priceMonthly.toLocaleString()} to ${newPrice.toLocaleString()} ETB.`,
-        `${target.titleAm || target.title} ኪራይ ወደ ${newPrice.toLocaleString()} ብር ተቀይሯል።`
-      );
-
-      return {
-        ...prev,
-        houses: updatedHouses,
-        notifications: [...newNotifs, ...prev.notifications],
-      };
-    });
-  };
-
-  const sendRentalRequest = (
+  const sendRentalRequest = useCallback(async (
     houseId: string,
     desiredDuration: string,
     moveInDate: string,
     initialMessage: string
-  ) => {
-    if (!currentUser) {
-      return { ok: false, error: 'Please log in first.' };
-    }
-    const house = state.houses.find((h) => h.id === houseId);
-    if (!house) return { ok: false, error: 'House not found.' };
+  ): Promise<ActionResult<RentalRequest>> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const house = houses.find((item) => item.id === houseId);
+    if (!house) return { ok: false, error: 'This listing is no longer available.' };
+    if (house.postedById === currentUser.id) return { ok: false, error: 'You cannot request your own listing.' };
+    const { data, error } = await supabase.from('rental_requests').insert({
+      house_id: houseId,
+      client_id: currentUser.id,
+      recipient_id: house.postedById,
+      desired_duration: desiredDuration || 'Flexible',
+      move_in_date: moveInDate || null,
+      initial_message: initialMessage.trim() || 'Hello, I am interested in renting this house.',
+    }).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    const request = mapRentalRequestRow(data);
+    setRentalRequests((prev) => [request, ...prev]);
+    return { ok: true, data: request };
+  }, [currentUser, houses]);
 
-    const reqId = `req-${Date.now()}`;
-    const newReq: RentalRequest = {
-      id: reqId,
-      houseId,
-      clientId: currentUser.id,
-      recipientId: house.postedById,
-      status: 'pending',
-      desiredDuration: desiredDuration || 'Flexible (to discuss)',
-      moveInDate: moveInDate || new Date().toISOString().slice(0, 10),
-      initialMessage: initialMessage.trim() || 'Hello, I am interested in renting this house.',
-      createdAt: new Date().toISOString(),
-    };
+  const updateRentalRequestStatus = useCallback(async (requestId: string, status: RentalRequest['status']): Promise<ActionResult> => {
+    const { error } = await supabase.from('rental_requests').update({ status }).eq('id', requestId);
+    if (error) return { ok: false, error: error.message };
+    setRentalRequests((prev) => prev.map((request) => request.id === requestId ? { ...request, status } : request));
+    return { ok: true };
+  }, []);
 
-    const threadKey = `rental:${reqId}`;
-    const firstMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      threadKey,
-      senderId: currentUser.id,
-      receiverId: house.postedById,
-      houseId,
-      text: newReq.initialMessage,
-      createdAt: new Date().toISOString(),
-    };
-
-    const notif: AppNotification = {
-      id: `notif-${Date.now()}`,
-      userId: house.postedById,
-      type: 'rental_request',
-      titleEn: `New rental request from ${currentUser.name}`,
-      titleAm: `አዲስ የኪራይ ጥያቄ ከ ${currentUser.name}`,
-      bodyEn: `${currentUser.name} requested "${house.title}" (${newReq.desiredDuration}).`,
-      bodyAm: `${currentUser.name} ለ"${house.titleAm || house.title}" የኪራይ ጥያቄ ልከዋል።`,
-      houseId,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      rentalRequests: [newReq, ...prev.rentalRequests],
-      messages: [...prev.messages, firstMsg],
-      notifications: [notif, ...prev.notifications],
-    }));
-
-    return { ok: true, request: newReq };
-  };
-
-  const updateRentalRequestStatus = (requestId: string, status: RentalRequest['status']) => {
-    setState((prev) => ({
-      ...prev,
-      rentalRequests: prev.rentalRequests.map((r) =>
-        r.id === requestId ? { ...r, status } : r
-      ),
-    }));
-  };
-
-  const sendBrokerMatchRequest = (
+  const sendBrokerMatchRequest = useCallback(async (
     brokerId: string,
     houseLocation: string,
     expectedRent: number,
@@ -553,208 +497,117 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isGuestHouse: boolean,
     propertyType: string,
     notes: string
-  ) => {
-    if (!currentUser || currentUser.role !== 'owner') {
-      return { ok: false, error: 'Only house owners can request broker representation.' };
+  ): Promise<ActionResult> => {
+    if (!currentUser || currentUser.role !== 'owner') return { ok: false, error: 'Only house owners can request broker representation.' };
+    if (!users.some((user) => user.id === brokerId && user.role === 'broker' && user.isLicensedVerified)) {
+      return { ok: false, error: 'This broker is not currently verified.' };
     }
-    const req: BrokerMatchRequest = {
-      id: `breq-${Date.now()}`,
-      ownerId: currentUser.id,
-      brokerId,
-      houseLocation,
-      expectedRent,
-      isFurnished,
-      isGuestHouse,
-      propertyType,
+    const { data, error } = await supabase.from('broker_match_requests').insert({
+      owner_id: currentUser.id,
+      broker_id: brokerId,
+      house_location: houseLocation,
+      expected_rent: expectedRent,
+      is_furnished: isFurnished,
+      is_guest_house: isGuestHouse,
+      property_type: propertyType,
       notes,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-    };
-
-    const threadKey = `broker:${currentUser.id}:${brokerId}`;
-    const msg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      threadKey,
-      senderId: currentUser.id,
-      receiverId: brokerId,
-      text: `Broker Representation Request — Location: ${houseLocation}, Expected Rent: ${expectedRent.toLocaleString()} ETB/mo (${
-        isFurnished ? 'Furnished' : 'Unfurnished'
-      }${isGuestHouse ? ', Guest House' : ''}). ${notes}`,
-      createdAt: new Date().toISOString(),
-    };
-
-    const notif: AppNotification = {
-      id: `notif-${Date.now()}`,
-      userId: brokerId,
-      type: 'broker_request',
-      titleEn: `New House Owner Request: ${currentUser.name}`,
-      titleAm: `አዲስ የቤት ባለቤት ጥያቄ: ${currentUser.name}`,
-      bodyEn: `${currentUser.name} wants you to manage a property in ${houseLocation} (~${expectedRent.toLocaleString()} ETB/mo).`,
-      bodyAm: `${currentUser.name} በ${houseLocation} የሚገኝ ቤት እንዲያከራዩላቸው ጠይቀዋል።`,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
-
-    setState((prev) => ({
-      ...prev,
-      brokerRequests: [req, ...prev.brokerRequests],
-      messages: [...prev.messages, msg],
-      notifications: [notif, ...prev.notifications],
-    }));
-
+    }).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    setBrokerRequests((prev) => [mapBrokerRequestRow(data), ...prev]);
     return { ok: true };
-  };
+  }, [currentUser, users]);
 
-  const respondToBrokerRequest = (requestId: string, accept: boolean) => {
-    setState((prev) => {
-      const target = prev.brokerRequests.find((r) => r.id === requestId);
-      if (!target) return prev;
-
-      const updatedReqs = prev.brokerRequests.map((r) =>
-        r.id === requestId ? { ...r, status: accept ? ('accepted' as const) : ('declined' as const) } : r
-      );
-
-      let updatedUsers = prev.users;
-      const newNotifs: AppNotification[] = [];
-
-      if (accept) {
-        updatedUsers = prev.users.map((u) => {
-          if (u.id === target.brokerId) {
-            const existing = u.clientOwnerIds || [];
-            return {
-              ...u,
-              clientOwnerIds: existing.includes(target.ownerId)
-                ? existing
-                : [...existing, target.ownerId],
-            };
-          }
-          if (u.id === target.ownerId) {
-            const existing = u.connectedBrokerIds || [];
-            return {
-              ...u,
-              connectedBrokerIds: existing.includes(target.brokerId)
-                ? existing
-                : [...existing, target.brokerId],
-            };
-          }
-          return u;
-        });
-
-        const brokerUser = prev.users.find((u) => u.id === target.brokerId);
-        newNotifs.push({
-          id: `notif-${Date.now()}`,
-          userId: target.ownerId,
-          type: 'broker_accepted',
-          titleEn: `${brokerUser?.name || 'Broker'} accepted your request!`,
-          titleAm: `${brokerUser?.name || 'ደላላው'} ጥያቄዎን ተቀብለዋል!`,
-          bodyEn: 'You are now registered as their owner client. Chat with them in Messages.',
-          bodyAm: 'አሁን የደላላው ደንበኛ ሆነዋል። በመልእክቶች ገጽ ማውራት ይችላሉ።',
-          read: false,
-          createdAt: new Date().toISOString(),
-        });
+  const respondToBrokerRequest = useCallback(async (requestId: string, accept: boolean): Promise<ActionResult> => {
+    const status = accept ? 'accepted' : 'declined';
+    const { data, error } = await supabase.from('broker_match_requests').update({ status }).eq('id', requestId).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    const request = mapBrokerRequestRow(data);
+    setBrokerRequests((prev) => prev.map((item) => item.id === requestId ? request : item));
+    if (accept) {
+      const { error: linkError } = await supabase.from('broker_owner_links').insert({
+        broker_id: request.brokerId,
+        owner_id: request.ownerId,
+        match_request_id: request.id,
+      });
+      if (linkError && !linkError.message.toLowerCase().includes('duplicate')) {
+        return { ok: false, error: 'Request accepted, but the broker relationship could not be saved: ' + linkError.message };
       }
+    }
+    return { ok: true };
+  }, []);
 
-      return {
-        ...prev,
-        brokerRequests: updatedReqs,
-        users: updatedUsers,
-        notifications: [...newNotifs, ...prev.notifications],
-      };
-    });
-  };
+  const sendMessage = useCallback(async (threadKey: string, receiverId: string, text: string, houseId?: string): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    if (!text.trim()) return { ok: false, error: 'Message cannot be empty.' };
+    const { data, error } = await supabase.from('messages').insert({
+      thread_key: threadKey,
+      sender_id: currentUser.id,
+      receiver_id: receiverId,
+      house_id: houseId || null,
+      body: text.trim(),
+    }).select('*').single();
+    if (error) return { ok: false, error: error.message };
+    setMessages((prev) => [...prev, mapMessageRow(data)]);
+    return { ok: true };
+  }, [currentUser]);
 
-  const sendMessage = (
-    threadKey: string,
-    receiverId: string,
-    text: string,
-    houseId?: string
-  ) => {
-    if (!currentUser || !text.trim()) return;
-    const msg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      threadKey,
-      senderId: currentUser.id,
-      receiverId,
-      houseId,
-      text: text.trim(),
-      createdAt: new Date().toISOString(),
-    };
-    const notif: AppNotification = {
-      id: `notif-${Date.now()}-msg`,
-      userId: receiverId,
-      type: 'message',
-      titleEn: `New message from ${currentUser.name}`,
-      titleAm: `አዲስ መልእክት ከ ${currentUser.name}`,
-      bodyEn: text.trim().slice(0, 90),
-      bodyAm: text.trim().slice(0, 90),
-      houseId,
-      read: false,
-      createdAt: new Date().toISOString(),
-    };
+  const markAllNotificationsRead = useCallback(async (): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const { error } = await supabase.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false);
+    if (error) return { ok: false, error: error.message };
+    setNotifications((prev) => prev.map((notification) => ({ ...notification, read: true })));
+    return { ok: true };
+  }, [currentUser]);
 
-    setState((prev) => ({
-      ...prev,
-      messages: [...prev.messages, msg],
-      notifications: [notif, ...prev.notifications],
-    }));
-  };
+  const value = useMemo<AppContextValue>(() => ({
+    language,
+    toggleLanguage,
+    setLanguage,
+    users,
+    currentUser,
+    houses,
+    rentalRequests,
+    brokerRequests,
+    messages,
+    notifications,
+    followedHouseIds,
+    filters,
+    setFilters,
+    resetFilters,
+    authLoading,
+    dataLoading,
+    dataError,
+    refreshData,
+    login,
+    register,
+    logout,
+    toggleFollowHouse,
+    createHouse,
+    updateHouseStatus,
+    updateHousePrice,
+    deleteHouse,
+    updateProfile,
+    getUserById,
+    sendRentalRequest,
+    updateRentalRequestStatus,
+    sendBrokerMatchRequest,
+    respondToBrokerRequest,
+    sendMessage,
+    markAllNotificationsRead,
+  }), [
+    language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
+    brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
+    authLoading, dataLoading, dataError, refreshData, login, register, logout,
+    toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, deleteHouse,
+    updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
+    sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
+  ]);
 
-  const markAllNotificationsRead = () => {
-    if (!currentUser) return;
-    setState((prev) => ({
-      ...prev,
-      notifications: prev.notifications.map((n) =>
-        n.userId === currentUser.id ? { ...n, read: true } : n
-      ),
-    }));
-  };
-
-  const currentFollowed = currentUser ? state.followedHouseIds[currentUser.id] || [] : [];
-  const currentNotifications = currentUser
-    ? state.notifications.filter((n) => n.userId === currentUser.id)
-    : [];
-
-  return (
-    <AppContext.Provider
-      value={{
-        language: state.language,
-        toggleLanguage,
-        setLanguage,
-        users: state.users,
-        currentUser,
-        houses: state.houses,
-        rentalRequests: state.rentalRequests,
-        brokerRequests: state.brokerRequests,
-        messages: state.messages,
-        notifications: currentNotifications,
-        followedHouseIds: currentFollowed,
-        filters,
-        setFilters,
-        resetFilters,
-        login,
-        demoLogin,
-        register,
-        logout,
-        toggleFollowHouse,
-        createHouse,
-        updateHouseStatus,
-        updateHousePrice,
-        getUserById,
-        sendRentalRequest,
-        updateRentalRequestStatus,
-        sendBrokerMatchRequest,
-        respondToBrokerRequest,
-        sendMessage,
-        markAllNotificationsRead,
-      }}
-    >
-      {children}
-    </AppContext.Provider>
-  );
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 };
 
 export function useApp(): AppContextValue {
-  const ctx = useContext(AppContext);
-  if (!ctx) throw new Error('useApp must be used inside AppProvider');
-  return ctx;
+  const context = useContext(AppContext);
+  if (!context) throw new Error('useApp must be used inside AppProvider');
+  return context;
 }
