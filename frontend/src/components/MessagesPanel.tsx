@@ -87,6 +87,8 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
     initialThreadKey || threads[0]?.threadKey
   );
   const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [sending, setSending] = useState(false);
 
   const activeThread =
     threads.find((th) => th.threadKey === selectedKey) || threads[0];
@@ -98,10 +100,17 @@ export const MessagesPanel: React.FC<MessagesPanelProps> = ({ initialThreadKey }
 
   const otherUser = activeThread ? getUserById(activeThread.otherUserId) : undefined;
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeThread || !draft.trim()) return;
-    sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
+    setSendError('');
+    setSending(true);
+    const result = await sendMessage(activeThread.threadKey, activeThread.otherUserId, draft, activeThread.houseId);
+    setSending(false);
+    if (!result.ok) {
+      setSendError(result.error || 'Message could not be sent.');
+      return;
+    }
     setDraft('');
   };
 
