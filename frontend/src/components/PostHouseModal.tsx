@@ -407,7 +407,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                   <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-bold text-teal-700 hover:bg-teal-100">
                     <Upload className="h-3.5 w-3.5" />
                     {t(language, 'uploadPhotoBtn')}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" accept="image/*" onChange={handleFileUpload} className="hidden" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileUpload} className="hidden" />
                   </label>
                 </div>
 
