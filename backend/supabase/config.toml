@@ -1,0 +1,17 @@
+# Supabase local/CLI configuration for BETE House Rental System
+# Note: Disable email confirmation in the Supabase Dashboard as well
+# (Authentication -> Providers -> Email -> Confirm email: OFF).
+
+[auth]
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+secure_password_change = false
+
+[functions.password-recovery]
+# Public recovery actions (request-questions, verify-answers, reset-password)
+# must be reachable without a user JWT. setup-security-questions verifies the
+# caller's Bearer JWT inside the function via supabaseAdmin.auth.getUser().
+verify_jwt = false
