@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Bath,
   BedDouble,
-  CheckCircle2,
   Heart,
   Hotel,
   LockKeyhole,
