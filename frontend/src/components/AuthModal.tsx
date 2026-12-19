@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   Home,
   Lock,
   ShieldAlert,
@@ -528,7 +527,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                         value={licenseNumber}
                         onChange={(e) => {
                           setLicenseNumber(e.target.value);
-                          setLicenseVerifiedStep(false);
                         }}
                         placeholder="AA-BRK-2026-4410"
                         className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-mono uppercase"
