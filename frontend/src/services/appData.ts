@@ -1,0 +1,203 @@
+import { supabase } from '../lib/supabase';
+import {
+  AppNotification,
+  BrokerMatchRequest,
+  ChatMessage,
+  HouseListing,
+  RentalRequest,
+  User,
+  UserRole,
+} from '../types';
+
+export interface WorkspaceData {
+  users: User[];
+  houses: HouseListing[];
+  rentalRequests: RentalRequest[];
+  brokerRequests: BrokerMatchRequest[];
+  messages: ChatMessage[];
+  notifications: AppNotification[];
+  followedHouseIds: string[];
+}
+
+type Row = Record<string, any>;
+
+const mapPublicProfile = (row: Row): User => ({
+  id: row.id,
+  role: row.role as UserRole,
+  name: row.full_name || 'Bete member',
+  email: row.email || '',
+  phone: row.phone || '',
+  createdAt: row.created_at || new Date().toISOString(),
+  phonePrivate: Boolean(row.phone_private),
+  licenseNumber: row.license_number || undefined,
+  licenseAuthority: row.license_authority || undefined,
+  isLicensedVerified: Boolean(row.is_licensed_verified),
+  operatingSubCities: row.operating_sub_cities || [],
+  specialization: row.specialization || undefined,
+  allowDirectText: row.allow_direct_text ?? true,
+  bio: row.bio || undefined,
+  commissionNote: row.commission_note || undefined,
+  ownerSubCity: row.owner_sub_city || undefined,
+});
+
+const mapHouse = (row: Row): HouseListing => ({
+  id: row.id,
+  title: row.title,
+  titleAm: row.title_am || undefined,
+  description: row.description,
+  descriptionAm: row.description_am || undefined,
+  address: row.address,
+  subCity: row.sub_city,
+  neighborhood: row.neighborhood,
+  priceMonthly: Number(row.price_monthly),
+  furnished: Boolean(row.furnished),
+  isGuestHouse: Boolean(row.is_guest_house),
+  bedrooms: Number(row.bedrooms),
+  bathrooms: Number(row.bathrooms),
+  areaSqm: Number(row.area_sqm),
+  stayDurationNote: row.stay_duration_note,
+  status: row.status,
+  images: row.images || [],
+  mapLat: Number(row.map_lat),
+  mapLng: Number(row.map_lng),
+  googleMapsUrl: row.google_maps_url,
+  postedById: row.posted_by,
+  postedByRole: row.posted_by_role,
+  ownerClientId: row.owner_client_id || undefined,
+  updatedAt: row.updated_at,
+  createdAt: row.created_at,
+});
+
+const mapRentalRequest = (row: Row): RentalRequest => ({
+  id: row.id,
+  houseId: row.house_id,
+  clientId: row.client_id,
+  recipientId: row.recipient_id,
+  status: row.status,
+  desiredDuration: row.desired_duration || '',
+  moveInDate: row.move_in_date || '',
+  initialMessage: row.initial_message || '',
+  createdAt: row.created_at,
+});
+
+const mapBrokerRequest = (row: Row): BrokerMatchRequest => ({
+  id: row.id,
+  ownerId: row.owner_id,
+  brokerId: row.broker_id,
+  houseLocation: row.house_location,
+  expectedRent: Number(row.expected_rent),
+  isFurnished: Boolean(row.is_furnished),
+  isGuestHouse: Boolean(row.is_guest_house),
+  propertyType: row.property_type || '',
+  notes: row.notes || '',
+  status: row.status,
+  createdAt: row.created_at,
+});
+
+const mapMessage = (row: Row): ChatMessage => ({
+  id: row.id,
+  threadKey: row.thread_key,
+  senderId: row.sender_id,
+  receiverId: row.receiver_id,
+  houseId: row.house_id || undefined,
+  text: row.body,
+  createdAt: row.created_at,
+});
+
+const mapNotification = (row: Row): AppNotification => ({
+  id: row.id,
+  userId: row.user_id,
+  type: row.type,
+  titleEn: row.title_en,
+  titleAm: row.title_am,
+  bodyEn: row.body_en,
+  bodyAm: row.body_am,
+  houseId: row.house_id || undefined,
+  read: Boolean(row.is_read),
+  createdAt: row.created_at,
+});
+
+export async function loadWorkspace(userId?: string | null): Promise<WorkspaceData> {
+  const [housesResult, profilesResult] = await Promise.all([
+    supabase.from('houses').select('*').order('created_at', { ascending: false }),
+    supabase.from('public_profiles').select('*'),
+  ]);
+
+  if (housesResult.error) throw new Error('Could not load house listings: ' + housesResult.error.message);
+  if (profilesResult.error) throw new Error('Could not load public profiles: ' + profilesResult.error.message);
+
+  const users = ((profilesResult.data || []) as Row[]).map(mapPublicProfile);
+  const houses = ((housesResult.data || []) as Row[]).map(mapHouse);
+
+  if (!userId) {
+    return {
+      users,
+      houses,
+      rentalRequests: [],
+      brokerRequests: [],
+      messages: [],
+      notifications: [],
+      followedHouseIds: [],
+    };
+  }
+
+  const [
+    ownProfileResult,
+    rentalResult,
+    brokerResult,
+    messageResult,
+    notificationResult,
+    followResult,
+    linksResult,
+  ] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+    supabase.from('rental_requests').select('*').order('created_at', { ascending: false }),
+    supabase.from('broker_match_requests').select('*').order('created_at', { ascending: false }),
+    supabase.from('messages').select('*').order('created_at', { ascending: true }),
+    supabase.from('notifications').select('*').order('created_at', { ascending: false }),
+    supabase.from('house_followers').select('house_id').eq('user_id', userId),
+    supabase.from('broker_owner_links').select('broker_id, owner_id'),
+  ]);
+
+  const optionalResults = [ownProfileResult, rentalResult, brokerResult, messageResult, notificationResult, followResult, linksResult];
+  const failed = optionalResults.find((result) => result.error);
+  if (failed?.error) throw new Error('Could not load your account data: ' + failed.error.message);
+
+  if (ownProfileResult.data) {
+    const own = mapPublicProfile(ownProfileResult.data as Row);
+    own.email = (ownProfileResult.data as Row).email || '';
+    own.phone = (ownProfileResult.data as Row).phone || '';
+    own.budgetMax = (ownProfileResult.data as Row).budget_max ?? undefined;
+    own.preferredSubCity = (ownProfileResult.data as Row).preferred_sub_city || undefined;
+    own.preferredFurnished = (ownProfileResult.data as Row).preferred_furnished || undefined;
+    own.preferredDuration = (ownProfileResult.data as Row).preferred_duration || undefined;
+    own.householdSize = (ownProfileResult.data as Row).household_size || undefined;
+    own.ownerRentEstimate = (ownProfileResult.data as Row).owner_rent_estimate ?? undefined;
+    const index = users.findIndex((user) => user.id === own.id);
+    if (index >= 0) users[index] = own;
+    else users.unshift(own);
+  }
+
+  (linksResult.data || []).forEach((link: Row) => {
+    const broker = users.find((user) => user.id === link.broker_id);
+    const owner = users.find((user) => user.id === link.owner_id);
+    if (broker) broker.clientOwnerIds = [...(broker.clientOwnerIds || []), link.owner_id];
+    if (owner) owner.connectedBrokerIds = [...(owner.connectedBrokerIds || []), link.broker_id];
+  });
+
+  return {
+    users,
+    houses,
+    rentalRequests: ((rentalResult.data || []) as Row[]).map(mapRentalRequest),
+    brokerRequests: ((brokerResult.data || []) as Row[]).map(mapBrokerRequest),
+    messages: ((messageResult.data || []) as Row[]).map(mapMessage),
+    notifications: ((notificationResult.data || []) as Row[]).map(mapNotification),
+    followedHouseIds: ((followResult.data || []) as Row[]).map((row) => row.house_id),
+  };
+}
+
+export const mapHouseRow = mapHouse;
+export const mapRentalRequestRow = mapRentalRequest;
+export const mapBrokerRequestRow = mapBrokerRequest;
+export const mapMessageRow = mapMessage;
+export const mapNotificationRow = mapNotification;
