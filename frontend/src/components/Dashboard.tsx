@@ -21,6 +21,7 @@ import { useApp } from '../context/AppContext';
 import { SUB_CITY_AM, t } from '../i18n/translations';
 import { StatusBadge } from './StatusBadge';
 import { ProfileSettingsModal } from './ProfileSettingsModal';
+import { EditHouseModal } from './EditHouseModal';
 
 interface DashboardProps {
   onSelectHouse: (house: HouseListing) => void;
@@ -47,6 +48,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     getUserById,
     updateHouseStatus,
     updateHousePrice,
+    updateHouse,
     updateRentalRequestStatus,
     respondToBrokerRequest,
     markAllNotificationsRead,
@@ -57,6 +59,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [priceDraft, setPriceDraft] = useState('');
   const [actionError, setActionError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
+  const [editingHouse, setEditingHouse] = useState<HouseListing | null>(null);
 
   const runAction = async (action: () => Promise<{ ok: boolean; error?: string }>) => {
     setActionError('');
@@ -261,6 +264,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                   {/* Listing status and owner-controlled deletion */}
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <button type="button" onClick={() => setEditingHouse(house)} className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 hover:bg-teal-100">Edit listing</button>
                     <span className="mr-1 text-[11px] font-bold text-slate-500">
                       {t(language, 'changeStatusLabel')}
                     </span>
@@ -661,6 +665,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         )}
       </div>
           {profileOpen && <ProfileSettingsModal onClose={() => setProfileOpen(false)} />}
+      {editingHouse && <EditHouseModal house={editingHouse} onClose={() => setEditingHouse(null)} />}
 </section>
   );
 };
