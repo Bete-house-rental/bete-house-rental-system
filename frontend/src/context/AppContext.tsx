@@ -12,7 +12,7 @@ import {
   UserRole,
 } from '../types';
 import { supabase } from '../lib/supabase';
-import { fetchUserProfile, signIn, signOut, signUp } from '../services/auth';
+import { fetchUserProfile, requestPasswordReset as sendResetEmail, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
 import {
   loadWorkspace,
   mapBrokerRequestRow,
@@ -99,6 +99,9 @@ interface AppContextValue {
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
   authLoading: boolean;
+  passwordRecovery: boolean;
+  requestPasswordReset: (email: string) => Promise<ActionResult>;
+  updatePassword: (password: string) => Promise<ActionResult>;
   dataLoading: boolean;
   dataError: string | null;
   refreshData: () => Promise<void>;
@@ -146,6 +149,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [followedHouseIds, setFollowedHouseIds] = useState<string[]>([]);
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [authLoading, setAuthLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [dataLoading, setDataLoading] = useState(true);
   const [dataError, setDataError] = useState<string | null>(null);
 
@@ -216,7 +220,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     void restore();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
       Promise.resolve().then(async () => {
         if (!active) return;
         if (!session?.user) {
@@ -327,6 +332,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [applyWorkspace]);
 
+  const requestPasswordReset = useCallback(async (email: string): Promise<ActionResult> => {
+    const result = await sendResetEmail(email);
+    if (!result.ok) return { ok: false, error: result.error || 'Could not send the reset email.' };
+    return { ok: true };
+  }, []);
+
+  const updatePassword = useCallback(async (password: string): Promise<ActionResult> => {
+    const result = await updateAccountPassword(password);
+    if (!result.ok) return { ok: false, error: result.error || 'Could not update your password.' };
+    setPasswordRecovery(false);
+    setDataError(null);
+    return { ok: true };
+  }, []);
   const toggleFollowHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in to follow a listing.' };
     const alreadyFollowing = followedHouseIds.includes(houseId);
@@ -630,6 +648,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setFilters,
     resetFilters,
     authLoading,
+    passwordRecovery,
+    requestPasswordReset,
+    updatePassword,
     dataLoading,
     dataError,
     refreshData,
@@ -652,7 +673,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
-    authLoading, dataLoading, dataError, refreshData, login, register, logout,
+    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
