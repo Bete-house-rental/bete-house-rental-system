@@ -93,6 +93,24 @@ export async function fetchUserProfile(userId: string): Promise<User | null> {
   return data ? mapProfile(data as ProfileRow) : null;
 }
 
+function explainAuthSetupError(message: string): string {
+  const normalized = message.toLowerCase();
+  if (
+    normalized.includes('database error saving new user') ||
+    normalized.includes('could not find the table') ||
+    normalized.includes('relation "profiles" does not exist') ||
+    normalized.includes('schema cache')
+  ) {
+    return 'Bete authentication is not fully configured in Supabase. The base schema and Sprint 1–2 setup scripts must be applied, including the on_auth_user_created profile trigger. Ask the project administrator to complete backend/supabase/SPRINT_1_2_SETUP.md.';
+  }
+  return message;
+}
+
+async function clearIncompleteAuthSession(): Promise<void> {
+  // Do not leave the browser signed in when the required Bete profile is missing.
+  await supabase.auth.signOut();
+}
+
 export async function signIn(email: string, password: string): Promise<AuthResult<User>> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) {
@@ -105,15 +123,20 @@ export async function signIn(email: string, password: string): Promise<AuthResul
   });
 
   if (error || !data.user) {
-    return { ok: false, error: error?.message || 'Unable to sign in.' };
+    return { ok: false, error: explainAuthSetupError(error?.message || 'Unable to sign in.') };
   }
 
   try {
     const profile = await fetchUserProfile(data.user.id);
-    if (!profile) return { ok: false, error: 'Your account profile is not ready yet. Please try again.' };
+    if (!profile) {
+      await clearIncompleteAuthSession();
+      return { ok: false, error: 'Your Supabase login succeeded, but Bete could not find your profile. The on_auth_user_created trigger or profile permissions may be missing. Complete the Supabase setup in backend/supabase/SPRINT_1_2_SETUP.md, then try again.' };
+    }
     return { ok: true, data: profile };
   } catch (profileError) {
-    return { ok: false, error: profileError instanceof Error ? profileError.message : 'Unable to load your profile.' };
+    await clearIncompleteAuthSession();
+    const message = profileError instanceof Error ? profileError.message : 'Unable to load your profile.';
+    return { ok: false, error: explainAuthSetupError(message) };
   }
 }
 
@@ -170,10 +193,13 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   const { data, error } = await supabase.auth.signUp({
     email,
     password: input.password,
-    options: { data: metadata },
+    options: {
+      data: metadata,
+      emailRedirectTo: window.location.origin,
+    },
   });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: explainAuthSetupError(error.message) };
   if (!data.user) return { ok: false, error: 'Supabase did not return a user account.' };
 
   if (!data.session) {
@@ -185,10 +211,15 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
 
   try {
     const profile = await fetchUserProfile(data.user.id);
-    if (!profile) return { ok: false, error: 'Your account was created, but its profile is not available yet. Please sign in again.' };
+    if (!profile) {
+      await clearIncompleteAuthSession();
+      return { ok: false, error: 'Your account was created, but Bete could not find its profile. The on_auth_user_created trigger may be missing. Complete the Supabase setup in backend/supabase/SPRINT_1_2_SETUP.md, then sign in again.' };
+    }
     return { ok: true, data: profile };
   } catch (profileError) {
-    return { ok: false, error: profileError instanceof Error ? profileError.message : 'Account created, but the profile could not be loaded.' };
+    await clearIncompleteAuthSession();
+    const message = profileError instanceof Error ? profileError.message : 'Account created, but the profile could not be loaded.';
+    return { ok: false, error: explainAuthSetupError(message) };
   }
 }
 
