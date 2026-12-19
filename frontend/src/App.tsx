@@ -85,6 +85,7 @@ const BeteAppContent: React.FC = () => {
 
         {activeView === 'dashboard' && currentUser && (
           <Dashboard
+            onBrowse={() => setActiveView('browse')}
             onSelectHouse={(h) => setSelectedHouse(h)}
             onOpenPostHouse={() => setShowPostHouse(true)}
             onOpenMatcher={() => setShowMatcher(true)}
