@@ -11,6 +11,7 @@ import {
   MessageSquare,
   Plus,
   ShieldCheck,
+  ShieldAlert,
   Sparkles,
   UserCheck,
   Users,
@@ -82,7 +83,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       ? users.filter((u) => (currentUser.clientOwnerIds || []).includes(u.id))
       : [];
 
-  const ownerCanPostMore = currentUser.role === 'owner' ? myListings.length < 1 : true;
+  const canPostListing = currentUser.role === 'owner' ? myListings.length < 1 : currentUser.isLicensedVerified === true;
 
   return (
     <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
@@ -99,9 +100,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 : t(language, 'roleBadgeOwner')}
             </span>
             {currentUser.role === 'broker' && currentUser.licenseNumber && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {currentUser.licenseNumber}
+              <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${currentUser.isLicensedVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
+                {currentUser.isLicensedVerified ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
+                {currentUser.isLicensedVerified ? 'Verified licence' : 'Licence pending review'} · {currentUser.licenseNumber}
               </span>
             )}
             {currentUser.role === 'client' && currentUser.phonePrivate && (
@@ -132,15 +133,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
           {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
             <button
               onClick={onOpenPostHouse}
-              disabled={!ownerCanPostMore}
+              disabled={!canPostListing}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold shadow-xs transition ${
-                ownerCanPostMore
+                canPostListing
                   ? 'bg-teal-600 text-white hover:bg-teal-700'
                   : 'cursor-not-allowed bg-slate-100 text-slate-400 border border-slate-200'
               }`}
             >
               <Plus className="h-4 w-4" />
-              {t(language, 'postNewHouseBtn')}
+              {currentUser.role === 'broker' && !currentUser.isLicensedVerified ? 'Licence pending review' : t(language, 'postNewHouseBtn')}
             </button>
           )}
         </div>
