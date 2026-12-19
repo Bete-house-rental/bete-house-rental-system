@@ -125,7 +125,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   if (!name || !phone || !email || !input.password) {
     return { ok: false, error: 'Complete all required fields.' };
   }
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
     return { ok: false, error: 'Enter a valid email address.' };
   }
   if (input.password.length < 8) {
@@ -205,7 +205,7 @@ export async function restoreSession(): Promise<User | null> {
 
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
     return { ok: false, error: 'Enter a valid email address.' };
   }
   const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
