@@ -32,6 +32,7 @@ const SUB_CITY_COORDS: Record<string, { lat: number; lng: number }> = {
 
 export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenMatcher }) => {
   const { language, currentUser, houses, users, createHouse } = useApp();
+  const [submitting, setSubmitting] = useState(false);
 
   const ownerPostedCount = currentUser
     ? houses.filter((h) => h.postedById === currentUser.id).length
@@ -93,35 +94,41 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = createHouse({
-      title,
-      description,
-      address,
-      subCity,
-      neighborhood: neighborhood || subCity,
-      priceMonthly: Number(priceMonthly),
-      furnished,
-      isGuestHouse,
-      bedrooms: Number(bedrooms),
-      bathrooms: Number(bathrooms),
-      areaSqm: Number(areaSqm),
-      stayDurationNote,
-      images,
-      mapLat: Number(mapLat) || 8.9974,
-      mapLng: Number(mapLng) || 38.7892,
-      googleMapsUrl,
-      ownerClientId: ownerClientId || undefined,
-    });
-    if (!res.ok) {
-      setError(res.error || 'Failed to publish house');
-      return;
+    setSubmitting(true);
+    try {
+      const result = await createHouse({
+        title,
+        description,
+        address,
+        subCity,
+        neighborhood: neighborhood || subCity,
+        priceMonthly: Number(priceMonthly),
+        furnished,
+        isGuestHouse,
+        bedrooms: Number(bedrooms),
+        bathrooms: Number(bathrooms),
+        areaSqm: Number(areaSqm),
+        stayDurationNote,
+        images,
+        mapLat: Number(mapLat) || 8.9974,
+        mapLng: Number(mapLng) || 38.7892,
+        googleMapsUrl,
+        ownerClientId: ownerClientId || undefined,
+      });
+      if (!result.ok) {
+        setError(result.error || 'Failed to publish house.');
+        return;
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to publish house.');
+    } finally {
+      setSubmitting(false);
     }
-    onClose();
   };
-
   const mapEmbed = `https://maps.google.com/maps?q=${Number(mapLat) || 8.9974},${
     Number(mapLng) || 38.7892
   }&z=15&output=embed`;
@@ -481,6 +488,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                 </button>
                 <button
                   type="submit"
+                  disabled={submitting}
                   className="rounded-xl bg-teal-600 px-6 py-2.5 text-xs font-bold text-white shadow-xs hover:bg-teal-700"
                 >
                   {t(language, 'publishHouseBtn')}
