@@ -147,10 +147,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 ? t(language, 'roleBadgeBroker')
                 : t(language, 'roleBadgeOwner')}
             </span>
-            {currentUser.role === 'broker' && currentUser.licenseNumber && (
+            {currentUser.role === 'broker' && (
               <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${currentUser.isLicensedVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
                 {currentUser.isLicensedVerified ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
-                {currentUser.isLicensedVerified ? 'Verified licence' : 'Licence pending review'} · {currentUser.licenseNumber}
+                {currentUser.isLicensedVerified ? 'Verified licence' : 'Licence pending review'}{currentUser.licenseNumber ? ' · ' + currentUser.licenseNumber : ''}
               </span>
             )}
             {currentUser.role === 'client' && currentUser.phonePrivate && (
