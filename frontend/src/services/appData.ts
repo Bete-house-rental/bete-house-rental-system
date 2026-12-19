@@ -4,7 +4,9 @@ import {
   BrokerMatchRequest,
   ChatMessage,
   HouseListing,
+  PublicHousePreview,
   RentalRequest,
+  SearchFilters,
   User,
   UserRole,
 } from '../types';
@@ -12,6 +14,7 @@ import {
 export interface WorkspaceData {
   users: User[];
   houses: HouseListing[];
+  publicPreviews: PublicHousePreview[];
   rentalRequests: RentalRequest[];
   brokerRequests: BrokerMatchRequest[];
   messages: ChatMessage[];
@@ -38,6 +41,18 @@ const mapPublicProfile = (row: Row): User => ({
   bio: row.bio || undefined,
   commissionNote: row.commission_note || undefined,
   ownerSubCity: row.owner_sub_city || undefined,
+});
+
+const mapPublicHousePreview = (row: Row): PublicHousePreview => ({
+  id: row.id,
+  images: row.images || [],
+  subCity: row.sub_city,
+  priceMonthly: Number(row.price_monthly),
+  isGuestHouse: Boolean(row.is_guest_house),
+  furnished: Boolean(row.furnished),
+  stayDurationNote: row.stay_duration_note,
+  status: row.status,
+  createdAt: row.created_at,
 });
 
 const mapHouse = (row: Row): HouseListing => ({
@@ -117,22 +132,65 @@ const mapNotification = (row: Row): AppNotification => ({
   createdAt: row.created_at,
 });
 
+function applyPreviewFilters(query: any, filters: SearchFilters): any {
+  if (filters.query.trim()) query = query.ilike('sub_city', '%' + filters.query.trim() + '%');
+  if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
+  if (filters.furnished !== 'all') query = query.eq('furnished', filters.furnished === 'furnished');
+  if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
+  if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
+  if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) query = query.lte('price_monthly', Number(filters.maxPrice));
+  if (filters.duration !== 'all') query = query.eq('stay_duration_note', filters.duration);
+  if (filters.status !== 'all') query = query.eq('status', filters.status);
+  return query;
+}
+
+/** Searches only the safe preview view for guests; authenticated users query full listings. */
+export async function searchHouseListings(
+  filters: SearchFilters,
+  authenticated: boolean
+): Promise<Array<HouseListing | PublicHousePreview>> {
+  if (!authenticated) {
+    let query = supabase
+      .from('public_house_previews')
+      .select('id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at');
+    query = applyPreviewFilters(query, filters).order('created_at', { ascending: false });
+    const { data, error } = await query;
+    if (error) throw new Error('Could not search public house previews: ' + error.message);
+    return ((data || []) as Row[]).map(mapPublicHousePreview);
+  }
+
+  let query = supabase.from('houses').select('*');
+  const term = filters.query.trim().replace(/[,%()]/g, ' ').replace(/\\s+/g, ' ');
+  if (term) {
+    query = query.or(
+      'title.ilike.%' + term + '%,title_am.ilike.%' + term +
+      '%,sub_city.ilike.%' + term + '%,address.ilike.%' + term +
+      '%,neighborhood.ilike.%' + term + '%,description.ilike.%' + term + '%'
+    );
+  }
+  if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
+  if (filters.furnished !== 'all') query = query.eq('furnished', filters.furnished === 'furnished');
+  if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
+  if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
+  if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) query = query.lte('price_monthly', Number(filters.maxPrice));
+  if (filters.duration !== 'all') query = query.eq('stay_duration_note', filters.duration);
+  if (filters.status !== 'all') query = query.eq('status', filters.status);
+  const { data, error } = await query.order('created_at', { ascending: false });
+  if (error) throw new Error('Could not search house listings: ' + error.message);
+  return ((data || []) as Row[]).map(mapHouse);
+}
+
 export async function loadWorkspace(userId?: string | null): Promise<WorkspaceData> {
-  const [housesResult, profilesResult] = await Promise.all([
-    supabase.from('houses').select('*').order('created_at', { ascending: false }),
-    supabase.from('public_profiles').select('*'),
-  ]);
-
-  if (housesResult.error) throw new Error('Could not load house listings: ' + housesResult.error.message);
-  if (profilesResult.error) throw new Error('Could not load public profiles: ' + profilesResult.error.message);
-
-  const users = ((profilesResult.data || []) as Row[]).map(mapPublicProfile);
-  const houses = ((housesResult.data || []) as Row[]).map(mapHouse);
-
   if (!userId) {
+    const { data, error } = await supabase
+      .from('public_house_previews')
+      .select('id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at')
+      .order('created_at', { ascending: false });
+    if (error) throw new Error('Could not load public house previews: ' + error.message);
     return {
-      users,
-      houses,
+      users: [],
+      houses: [],
+      publicPreviews: ((data || []) as Row[]).map(mapPublicHousePreview),
       rentalRequests: [],
       brokerRequests: [],
       messages: [],
@@ -140,6 +198,16 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
       followedHouseIds: [],
     };
   }
+
+  const [housesResult, profilesResult] = await Promise.all([
+    supabase.from('houses').select('*').order('created_at', { ascending: false }),
+    supabase.from('public_profiles').select('*'),
+  ]);
+  if (housesResult.error) throw new Error('Could not load house listings: ' + housesResult.error.message);
+  if (profilesResult.error) throw new Error('Could not load public profiles: ' + profilesResult.error.message);
+
+  const users = ((profilesResult.data || []) as Row[]).map(mapPublicProfile);
+  const houses = ((housesResult.data || []) as Row[]).map(mapHouse);
 
   const [
     ownProfileResult,
@@ -181,8 +249,6 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
   (linksResult.data || []).forEach((link: Row) => {
     const broker = users.find((user) => user.id === link.broker_id);
     let owner = users.find((user) => user.id === link.owner_id);
-    // The public profile view intentionally hides unrelated owner profiles.
-    // A broker may still need a safe placeholder for an accepted representation link.
     if (!owner) {
       owner = {
         id: link.owner_id,
@@ -201,6 +267,7 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
   return {
     users,
     houses,
+    publicPreviews: [],
     rentalRequests: ((rentalResult.data || []) as Row[]).map(mapRentalRequest),
     brokerRequests: ((brokerResult.data || []) as Row[]).map(mapBrokerRequest),
     messages: ((messageResult.data || []) as Row[]).map(mapMessage),

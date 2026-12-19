@@ -6,6 +6,7 @@ import {
   HouseListing,
   Language,
   ListingStatus,
+  PublicHousePreview,
   RentalRequest,
   SearchFilters,
   User,
@@ -30,7 +31,7 @@ const DEFAULT_FILTERS: SearchFilters = {
   minPrice: '',
   maxPrice: '',
   duration: 'all',
-  status: 'all',
+  status: 'available',
 };
 
 export interface RegisterPayload {
@@ -90,6 +91,7 @@ interface AppContextValue {
   users: User[];
   currentUser: User | null;
   houses: HouseListing[];
+  publicPreviews: PublicHousePreview[];
   rentalRequests: RentalRequest[];
   brokerRequests: BrokerMatchRequest[];
   messages: ChatMessage[];
@@ -144,6 +146,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [houses, setHouses] = useState<HouseListing[]>([]);
+  const [publicPreviews, setPublicPreviews] = useState<PublicHousePreview[]>([]);
   const [rentalRequests, setRentalRequests] = useState<RentalRequest[]>([]);
   const [brokerRequests, setBrokerRequests] = useState<BrokerMatchRequest[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -173,6 +176,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const applyWorkspace = useCallback((data: Awaited<ReturnType<typeof loadWorkspace>>) => {
     setUsers(data.users);
     setHouses(data.houses);
+    setPublicPreviews(data.publicPreviews);
     setRentalRequests(data.rentalRequests);
     setBrokerRequests(data.brokerRequests);
     setMessages(data.messages);
@@ -668,6 +672,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     users,
     currentUser,
     houses,
+    publicPreviews,
     rentalRequests,
     brokerRequests,
     messages,
@@ -702,7 +707,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sendMessage,
     markAllNotificationsRead,
   }), [
-    language, toggleLanguage, setLanguage, users, currentUser, houses, rentalRequests,
+    language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
     authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,

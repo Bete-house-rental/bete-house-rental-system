@@ -5,6 +5,7 @@ Apply these scripts in order in the Supabase SQL Editor:
 1. `backend/supabase/schema.sql` (only on a new project; it creates the base schema).
 2. `backend/supabase/migrations/20261219_sprint_1_2_hardening.sql`.
 3. `backend/supabase/migrations/20261219_property_image_storage.sql`.
+4. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (restricts anonymous access to the approved house-preview fields and hides public broker/owner profiles).
 
 Then configure Authentication → URL Configuration with the local and deployed app URLs. Enable email confirmation in Authentication → Providers → Email. Configure SMTP for reliable confirmation and password-reset delivery; the default Supabase mail service is rate-limited.
 
@@ -24,7 +25,9 @@ The frontend also accepts the legacy `VITE_SUPABASE_ANON_KEY` variable. Never pu
 - Confirm tenant accounts cannot create or edit listings.
 - Confirm owner accounts can create one listing and only edit/delete their own listing.
 - Confirm a broker account cannot publish until an administrator sets `profiles.is_licensed_verified = true`.
-- Confirm public browsing works while private phone numbers remain hidden.
+- As an anonymous visitor, confirm `public_house_previews` returns only images, sub-city, monthly rent, basic house type, furnished flag, duration, status, and listing ID.
+- As an anonymous visitor, confirm direct SELECT access to `houses` and `public_profiles` is denied.
+- As an authenticated user, confirm full house details and authorized profiles remain available.
 - Follow a listing with a second account; change its status/rent and verify a persistent notification is created.
 - Send a message between two accounts and verify the recipient receives a notification.
 - Confirm a user can only read their own inbox and notifications.
@@ -32,7 +35,7 @@ The frontend also accepts the legacy `VITE_SUPABASE_ANON_KEY` variable. Never pu
 
 ## Application integration status
 
-The frontend now uses Supabase Auth and database-backed services for account registration/login, password recovery, property browsing and management, photo uploads, saved listings, rental requests, broker matching, messaging, profile edits, notifications, and realtime refreshes.
+The frontend now uses Supabase Auth and database-backed services for account registration/login, password recovery, property browsing and management, photo uploads, saved listings, rental requests, broker matching, messaging, profile edits, notifications, and realtime refreshes. The public homepage reads house previews from the restricted `public_house_previews` view; full listing details and broker profiles are loaded only for authenticated users. Search and advanced filters are executed against Supabase.
 
 The frontend build is checked by the GitHub Actions workflow in `.github/workflows/frontend-ci.yml`. A successful build confirms TypeScript compilation and the Vite production bundle; it does not replace end-to-end testing against the team's Supabase project.
 
