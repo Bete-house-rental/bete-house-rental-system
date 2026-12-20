@@ -72,9 +72,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const ownerCanPostMore = currentUser.role === 'owner' ? myListings.length < 1 : true;
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <section className="dashboard-page mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
       {/* Top Role Summary Banner */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
+      <div className="dashboard-hero flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs sm:flex-row sm:items-center">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 border border-teal-200">
@@ -162,7 +162,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* BROKER / OWNER: MY LISTINGS + STATUS MANAGEMENT */}
       {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
               <Building2 className="h-5 w-5 text-teal-600" />
@@ -181,7 +181,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               {myListings.map((house) => (
                 <div
                   key={house.id}
-                  className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 lg:flex-row lg:items-center"
+                  className="dashboard-listing-row flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50/50 p-4 lg:flex-row lg:items-center"
                 >
                   <div className="flex items-start gap-4">
                     <img
