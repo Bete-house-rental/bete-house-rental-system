@@ -23,3 +23,46 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+
+/* Theme-aware surfaces. The selected theme is stored locally and does not alter app data. */
+html[data-theme='dark'],
+html[data-theme='dark'] body {
+  background: #0b1220;
+  color: #e2e8f0;
+}
+[data-theme='dark'] .app-shell {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+[data-theme='dark'] .bg-white { background-color: #111c2e !important; }
+[data-theme='dark'] .bg-slate-50,
+[data-theme='dark'] .bg-slate-50\/70,
+[data-theme='dark'] .bg-slate-100 { background-color: #172438 !important; }
+[data-theme='dark'] .bg-teal-50,
+[data-theme='dark'] .bg-teal-50\/40,
+[data-theme='dark'] .bg-teal-50\/50,
+[data-theme='dark'] .bg-teal-50\/60,
+[data-theme='dark'] .bg-teal-50\/70 { background-color: #12343a !important; }
+[data-theme='dark'] .text-slate-900,
+[data-theme='dark'] .text-slate-800 { color: #e5edf7 !important; }
+[data-theme='dark'] .text-slate-700,
+[data-theme='dark'] .text-slate-600 { color: #c1ccda !important; }
+[data-theme='dark'] .text-slate-500 { color: #9aa9bd !important; }
+[data-theme='dark'] .border-slate-100,
+[data-theme='dark'] .border-slate-200,
+[data-theme='dark'] .border-slate-300 { border-color: #2b3b52 !important; }
+[data-theme='dark'] .border-teal-200 { border-color: #24616a !important; }
+[data-theme='dark'] .bg-gradient-to-b { background-image: linear-gradient(to bottom, #101b2c, #102a30 55%, #0b1220) !important; }
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea {
+  background-color: #0f1a2b !important;
+  border-color: #33465f !important;
+  color: #e5edf7 !important;
+}
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder { color: #8494aa !important; }
+[data-theme='dark'] .hover\:bg-slate-50:hover,
+[data-theme='dark'] .hover\:bg-slate-100:hover { background-color: #203149 !important; }
+[data-theme='dark'] footer { background-color: #101b2c !important; border-color: #2b3b52 !important; }
