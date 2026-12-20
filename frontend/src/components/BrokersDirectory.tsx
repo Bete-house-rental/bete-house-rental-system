@@ -22,9 +22,9 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
       <section className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
         <div className="rounded-3xl border border-teal-200 bg-white p-8 shadow-sm">
           <ShieldCheck className="mx-auto h-10 w-10 text-teal-600" />
-          <h2 className="mt-4 text-2xl font-extrabold text-slate-900">Verified broker directory</h2>
+          <h2 className="mt-4 text-2xl font-extrabold text-slate-900">{language === 'am' ? 'የተረጋገጡ ደላሎች ዝርዝር' : 'Verified broker directory'}</h2>
           <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-600">
-            Create an account or log in to view verified broker profiles and contact information.
+            {language === 'am' ? 'የተረጋገጡ ደላሎችን መገለጫ እና የመገኛ መረጃ ለማየት ይግቡ ወይም መለያ ይፍጠሩ።' : 'Create an account or log in to view verified broker profiles and contact information.'}
           </p>
           <button onClick={() => onOpenAuth('login')} className="mt-6 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-teal-700">
             Log in to view brokers
