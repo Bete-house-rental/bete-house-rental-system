@@ -13,7 +13,7 @@ import { MessagesPanel } from './components/MessagesPanel';
 import { t } from './i18n/translations';
 
 const BeteAppContent: React.FC = () => {
-  const { language, currentUser } = useApp();
+  const { language, currentUser, theme } = useApp();
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
   );
@@ -29,7 +29,7 @@ const BeteAppContent: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div data-theme={theme} className="app-shell flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Navbar
         activeView={activeView}
         onNavigate={(view) => setActiveView(view)}
@@ -44,7 +44,7 @@ const BeteAppContent: React.FC = () => {
           />
         )}
 
-        {activeView === 'brokers' && (
+        {activeView === 'brokers' && currentUser && (
           <BrokersDirectory
             onOpenMatcher={() => setShowMatcher(true)}
             onOpenAuth={(mode) => setAuthModalMode(mode)}
