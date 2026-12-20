@@ -431,7 +431,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                     </div>
 
                     <h3
-                      onClick={() => onSelectHouse(house)}
+                      onClick={() => handleSelectHouse(house)}
                       className="mt-2 cursor-pointer text-base font-bold leading-snug text-slate-900 group-hover:text-teal-700 line-clamp-2"
                     >
                       {!currentUser
