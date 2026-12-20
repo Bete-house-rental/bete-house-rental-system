@@ -469,7 +469,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                             {poster?.name || t(language, 'houseOwner')}
                           </span>
                         )}
-                      </div>
+                      </div>}
 
                       <div className="flex items-center gap-2">
                         <button
