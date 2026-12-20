@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   Bell,
+  Moon,
+  Sun,
   Building2,
   Globe,
   Home,
@@ -21,7 +23,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAuth }) => {
-  const { language, toggleLanguage, currentUser, logout, notifications, markAllNotificationsRead } =
+  const { language, toggleLanguage, theme, toggleTheme, currentUser, logout, notifications, markAllNotificationsRead } =
     useApp();
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -74,7 +76,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             {t(language, 'navBrowse')}
           </button>
 
-          <button
+          {currentUser && <button
             onClick={() => onNavigate('brokers')}
             className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
               activeView === 'brokers'
@@ -84,7 +86,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
           >
             <ShieldCheck className="h-4 w-4" />
             {t(language, 'navBrokers')}
-          </button>
+          </button>}
 
           {currentUser && (
             <>
@@ -117,6 +119,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
 
         {/* Right Controls */}
         <div className="flex items-center gap-2">
+          <button
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-2 text-slate-700 transition hover:border-teal-300 hover:bg-teal-50"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
           {/* Amharic / English Toggle */}
           <button
             onClick={toggleLanguage}
@@ -245,14 +256,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
         >
           {t(language, 'navBrowse')}
         </button>
-        <button
+        {currentUser && <button
           onClick={() => onNavigate('brokers')}
           className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
             activeView === 'brokers' ? 'bg-teal-600 text-white' : 'text-slate-600'
           }`}
         >
           {t(language, 'navBrokers')}
-        </button>
+        </button>}
         {currentUser && (
           <>
             <button

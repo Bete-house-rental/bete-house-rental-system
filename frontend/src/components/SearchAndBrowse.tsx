@@ -41,7 +41,15 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
     getUserById,
   } = useApp();
 
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+
+  const handleSelectHouse = (house: HouseListing) => {
+    if (!currentUser) {
+      onOpenAuth('login');
+      return;
+    }
+    onSelectHouse(house);
+  };
 
   const filteredHouses = useMemo(() => {
     return houses.filter((h) => {
@@ -361,7 +369,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                 >
                   {/* Image */}
                   <div
-                    onClick={() => onSelectHouse(house)}
+                    onClick={() => handleSelectHouse(house)}
                     className="relative h-52 cursor-pointer overflow-hidden bg-slate-100"
                   >
                     <img
@@ -415,8 +423,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                     <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
                         <MapPin className="h-3.5 w-3.5" />
-                        {house.neighborhood},{' '}
-                        {language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}
+                        {!currentUser ? (language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity) : <>{house.neighborhood},{' '}{language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}</>}
                       </span>
                       <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
                         {house.furnished ? t(language, 'furnished') : t(language, 'unfurnished')}
@@ -424,14 +431,16 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                     </div>
 
                     <h3
-                      onClick={() => onSelectHouse(house)}
+                      onClick={() => handleSelectHouse(house)}
                       className="mt-2 cursor-pointer text-base font-bold leading-snug text-slate-900 group-hover:text-teal-700 line-clamp-2"
                     >
-                      {language === 'am' && house.titleAm ? house.titleAm : house.title}
+                      {!currentUser
+                        ? (language === 'am' ? 'የኪራይ ቤት ቅድመ እይታ' : 'Rental home preview')
+                        : language === 'am' && house.titleAm ? house.titleAm : house.title}
                     </h3>
 
-                    {/* Specs row */}
-                    <div className="mt-3 flex items-center gap-4 border-y border-slate-100 py-2.5 text-xs font-medium text-slate-600">
+                    {/* Full property specifications are reserved for signed-in users. */}
+                    {currentUser && <div className="mt-3 flex items-center gap-4 border-y border-slate-100 py-2.5 text-xs font-medium text-slate-600">
                       <span className="inline-flex items-center gap-1">
                         <BedDouble className="h-4 w-4 text-slate-400" />
                         {house.bedrooms} {t(language, 'bedrooms')}
@@ -444,11 +453,11 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                         <Maximize2 className="h-3.5 w-3.5 text-slate-400" />
                         {house.areaSqm} {t(language, 'sqm')}
                       </span>
-                    </div>
+                    </div>}
 
                     {/* Poster & CTA */}
                     <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="flex items-center gap-2 text-xs">
+                      {currentUser && <div className="flex items-center gap-2 text-xs">
                         {house.postedByRole === 'broker' ? (
                           <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
                             <ShieldCheck className="h-4 w-4 text-teal-600" />
@@ -460,14 +469,14 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                             {poster?.name || t(language, 'houseOwner')}
                           </span>
                         )}
-                      </div>
+                      </div>}
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => onSelectHouse(house)}
+                          onClick={() => handleSelectHouse(house)}
                           className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
                         >
-                          {t(language, 'viewDetails')}
+                          {currentUser ? t(language, 'viewDetails') : (language === 'am' ? 'ዝርዝሩን ለማየት ይግቡ' : 'Log in for details')}
                         </button>
                       </div>
                     </div>
