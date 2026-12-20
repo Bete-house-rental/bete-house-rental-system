@@ -8,6 +8,8 @@ import {
   LogIn,
   LogOut,
   MessageSquare,
+  Moon,
+  Sun,
   ShieldCheck,
   UserPlus,
 } from 'lucide-react';
@@ -15,12 +17,14 @@ import { useApp } from '../context/AppContext';
 import { t } from '../i18n/translations';
 
 interface NavbarProps {
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
   activeView: 'browse' | 'dashboard' | 'brokers' | 'messages';
   onNavigate: (view: 'browse' | 'dashboard' | 'brokers' | 'messages') => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAuth }) => {
+export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme, activeView, onNavigate, onOpenAuth }) => {
   const { language, toggleLanguage, currentUser, logout, notifications, markAllNotificationsRead } =
     useApp();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -125,6 +129,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
           >
             <Globe className="h-3.5 w-3.5 text-teal-600" />
             <span>{language === 'en' ? 'አማርኛ' : 'English'}</span>
+          </button>
+
+          {/* Light / Dark Theme Toggle */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-700 shadow-xs transition hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
 
           {currentUser ? (
