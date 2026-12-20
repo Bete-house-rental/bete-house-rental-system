@@ -69,7 +69,7 @@ html[data-theme='dark'] { color-scheme: dark; }
 .app-shell .border-slate-100, .app-shell .border-slate-200, .app-shell .border-slate-300 { border-color: var(--line) !important; }
 .app-shell .text-teal-700, .app-shell .text-teal-800, .app-shell .text-teal-600 { color: var(--brand) !important; }
 .app-shell .bg-teal-600 { background-color: var(--brand) !important; }
-.app-shell .bg-teal-600:hover, .app-shell .hover\\:bg-teal-700:hover { background-color: var(--brand-strong) !important; }
+.app-shell .bg-teal-600:hover, .app-shell .hover\:bg-teal-700:hover { background-color: var(--brand-strong) !important; }
 .app-shell .bg-teal-50, .app-shell .bg-teal-50\\/40, .app-shell .bg-teal-50\\/50, .app-shell .bg-teal-50\\/60, .app-shell .bg-teal-50\\/70 { background-color: var(--brand-soft) !important; }
 .app-shell .border-teal-200, .app-shell .border-teal-300 { border-color: color-mix(in srgb, var(--brand) 25%, var(--line)) !important; }
 .app-shell input, .app-shell select, .app-shell textarea {
