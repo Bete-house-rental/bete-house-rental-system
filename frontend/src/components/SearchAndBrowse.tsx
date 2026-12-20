@@ -41,7 +41,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
     getUserById,
   } = useApp();
 
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
 
   const filteredHouses = useMemo(() => {
     return houses.filter((h) => {
@@ -305,6 +305,26 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
               </div>
             )}
           </div>
+          {/* Popular Addis Ababa areas */}
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-semibold text-slate-500">
+              {language === 'am' ? 'ታዋቂ አካባቢዎች:' : 'Popular areas:'}
+            </span>
+            {['Bole', 'Kirkos', 'Yeka', 'Arada', 'Lideta'].map((area) => (
+              <button
+                key={area}
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, subCity: area }))}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                  filters.subCity === area
+                    ? 'border-teal-600 bg-teal-600 text-white'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-700'
+                }`}
+              >
+                {language === 'am' ? SUB_CITY_AM[area] || area : area}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -361,12 +381,12 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                 >
                   {/* Image */}
                   <div
-                    onClick={() => onSelectHouse(house)}
+                    onClick={() => (currentUser ? onSelectHouse(house) : onOpenAuth('login'))}
                     className="relative h-52 cursor-pointer overflow-hidden bg-slate-100"
                   >
                     <img
                       src={house.images[0]}
-                      alt={house.title}
+                      alt={currentUser ? house.title : 'Property preview'}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
                     <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -399,78 +419,111 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                       <Heart className={`h-4 w-4 ${isFollowed ? 'fill-current' : ''}`} />
                     </button>
 
-                    <div className="absolute bottom-3 left-3 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-xs">
-                      <span className="text-base font-extrabold text-slate-900">
-                        {house.priceMonthly.toLocaleString()} {t(language, 'etb')}
-                      </span>
-                      <span className="text-xs font-medium text-slate-500">
-                        {' '}
-                        {t(language, 'perMonth')}
-                      </span>
-                    </div>
+                    {currentUser && (
+                      <div className="absolute bottom-3 left-3 rounded-xl bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-xs">
+                        <span className="text-base font-extrabold text-slate-900">
+                          {house.priceMonthly.toLocaleString()} {t(language, 'etb')}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500">
+                          {' '}
+                          {t(language, 'perMonth')}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {/* Body */}
                   <div className="flex flex-1 flex-col p-4">
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {house.neighborhood},{' '}
-                        {language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}
-                      </span>
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-                        {house.furnished ? t(language, 'furnished') : t(language, 'unfurnished')}
-                      </span>
-                    </div>
-
-                    <h3
-                      onClick={() => onSelectHouse(house)}
-                      className="mt-2 cursor-pointer text-base font-bold leading-snug text-slate-900 group-hover:text-teal-700 line-clamp-2"
-                    >
-                      {language === 'am' && house.titleAm ? house.titleAm : house.title}
-                    </h3>
-
-                    {/* Specs row */}
-                    <div className="mt-3 flex items-center gap-4 border-y border-slate-100 py-2.5 text-xs font-medium text-slate-600">
-                      <span className="inline-flex items-center gap-1">
-                        <BedDouble className="h-4 w-4 text-slate-400" />
-                        {house.bedrooms} {t(language, 'bedrooms')}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Bath className="h-4 w-4 text-slate-400" />
-                        {house.bathrooms} {t(language, 'bathrooms')}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Maximize2 className="h-3.5 w-3.5 text-slate-400" />
-                        {house.areaSqm} {t(language, 'sqm')}
-                      </span>
-                    </div>
-
-                    {/* Poster & CTA */}
-                    <div className="mt-auto flex items-center justify-between pt-3">
-                      <div className="flex items-center gap-2 text-xs">
-                        {house.postedByRole === 'broker' ? (
+                    {currentUser ? (
+                      <>
+                        <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                           <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
-                            <ShieldCheck className="h-4 w-4 text-teal-600" />
-                            {poster?.name || t(language, 'verifiedBroker')}
+                            <MapPin className="h-3.5 w-3.5" />
+                            {house.neighborhood},{' '}
+                            {language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}
                           </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
-                            <UserCheck className="h-4 w-4 text-amber-600" />
-                            {poster?.name || t(language, 'houseOwner')}
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                            {house.furnished ? t(language, 'furnished') : t(language, 'unfurnished')}
                           </span>
-                        )}
-                      </div>
+                        </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
+                        <h3
                           onClick={() => onSelectHouse(house)}
-                          className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
+                          className="mt-2 cursor-pointer text-base font-bold leading-snug text-slate-900 group-hover:text-teal-700 line-clamp-2"
                         >
-                          {t(language, 'viewDetails')}
-                        </button>
-                      </div>
-                    </div>
+                          {language === 'am' && house.titleAm ? house.titleAm : house.title}
+                        </h3>
+
+                        <div className="mt-3 flex items-center gap-4 border-y border-slate-100 py-2.5 text-xs font-medium text-slate-600">
+                          <span className="inline-flex items-center gap-1">
+                            <BedDouble className="h-4 w-4 text-slate-400" />
+                            {house.bedrooms} {t(language, 'bedrooms')}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Bath className="h-4 w-4 text-slate-400" />
+                            {house.bathrooms} {t(language, 'bathrooms')}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <Maximize2 className="h-3.5 w-3.5 text-slate-400" />
+                            {house.areaSqm} {t(language, 'sqm')}
+                          </span>
+                        </div>
+
+                        <div className="mt-auto flex items-center justify-between pt-3">
+                          <div className="flex items-center gap-2 text-xs">
+                            {house.postedByRole === 'broker' ? (
+                              <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
+                                <ShieldCheck className="h-4 w-4 text-teal-600" />
+                                {poster?.name || t(language, 'verifiedBroker')}
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                                <UserCheck className="h-4 w-4 text-amber-600" />
+                                {poster?.name || t(language, 'houseOwner')}
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => onSelectHouse(house)}
+                            className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
+                          >
+                            {t(language, 'viewDetails')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="inline-flex items-center gap-1 font-semibold text-teal-700">
+                            <MapPin className="h-3.5 w-3.5" />
+                            {language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}
+                          </span>
+                          <span className="rounded-full bg-teal-50 px-2.5 py-1 text-[10px] font-bold text-teal-700">
+                            {language === 'am' ? 'የቤት ቅድመ እይታ' : 'PROPERTY PREVIEW'}
+                          </span>
+                        </div>
+                        <h3 className="mt-3 text-base font-bold text-slate-900">
+                          {language === 'am' ? 'በዚህ አካባቢ ያለ ቤት' : 'A home in this area'}
+                        </h3>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                          {language === 'am'
+                            ? 'የቤቱን ሙሉ ዝርዝር፣ ዋጋ እና የተገናኝነት መረጃ ለማየት ይግቡ።'
+                            : 'Sign in to view the full property details, rental price and contact information.'}
+                        </p>
+                        <div className="mt-auto flex items-center justify-between pt-4">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                            <ShieldCheck className="h-4 w-4 text-teal-600" />
+                            {language === 'am' ? 'ሙሉ ዝርዝር ለአባላት' : 'Full details for members'}
+                          </span>
+                          <button
+                            onClick={() => onOpenAuth('login')}
+                            className="rounded-lg bg-teal-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-teal-700"
+                          >
+                            {language === 'am' ? 'ይግቡ' : 'Sign in'}
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </article>
               );
