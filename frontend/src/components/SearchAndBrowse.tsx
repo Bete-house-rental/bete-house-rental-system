@@ -389,15 +389,17 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
                       alt={currentUser ? house.title : 'Property preview'}
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
                     />
-                    <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-                      <StatusBadge status={house.status} />
-                      {house.isGuestHouse && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 shadow-2xs">
-                          <Hotel className="h-3 w-3" />
-                          {t(language, 'guestHouse')}
-                        </span>
-                      )}
-                    </div>
+                    {currentUser && (
+                      <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+                        <StatusBadge status={house.status} />
+                        {house.isGuestHouse && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 shadow-2xs">
+                            <Hotel className="h-3 w-3" />
+                            {t(language, 'guestHouse')}
+                          </span>
+                        )}
+                      </div>
+                    )}
 
                     <button
                       type="button"
