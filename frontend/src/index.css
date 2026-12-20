@@ -170,3 +170,18 @@ html[data-theme='dark'] { color-scheme: dark; }
   .dashboard-hero { padding: 23px !important; }
   .dashboard-panel { padding: 18px !important; }
 }
+
+[data-theme='dark'] .marketplace-hero + section .bg-indigo-50\/70,
+[data-theme='dark'] .marketplace-hero ~ section .bg-indigo-50\/70 {
+  background: #202b4a !important;
+  border-color: #35456d !important;
+}
+[data-theme='dark'] .marketplace-hero ~ section .bg-indigo-50,
+[data-theme='dark'] .marketplace-hero ~ section .bg-sky-50 {
+  background: #1d2b46 !important;
+}
+[data-theme='dark'] .marketplace-hero ~ section .text-indigo-700,
+[data-theme='dark'] .marketplace-hero ~ section .text-indigo-800,
+[data-theme='dark'] .marketplace-hero ~ section .text-sky-700 {
+  color: #b9c4ff !important;
+}

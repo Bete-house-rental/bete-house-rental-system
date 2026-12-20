@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpRight,
   Bath,
   BedDouble,
   CheckCircle2,
   Heart,
   Hotel,
+  MessageCircle,
   MapPin,
   Maximize2,
   RotateCcw,
@@ -316,8 +318,89 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
         </div>
       </section>
 
+      {/* How BETE works: an informative first-visit guide */}
+      <section className="mx-auto max-w-7xl px-4 pb-3 pt-10 sm:px-6 lg:pt-14">
+        <div className="mb-7 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <div className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
+              {language === 'am' ? 'በቀላሉ ይጀምሩ' : 'A simpler way to find a home'}
+            </div>
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              {language === 'am' ? 'BETE እንዴት ይሰራል?' : 'Find your next home with BETE.'}
+            </h2>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">
+              {language === 'am'
+                ? 'ቤቶችን ይፈልጉ፣ ዝርዝሮችን ይመልከቱ፣ ከቤት ባለቤቶች ወይም ደላሎች ጋር ይገናኙ።'
+                : 'Explore rental listings, discover the details that matter, then connect with the person who can help you take the next step.'}
+            </p>
+          </div>
+          {!currentUser && (
+            <button
+              type="button"
+              onClick={() => onOpenAuth('signup')}
+              className="inline-flex w-fit items-center gap-2 rounded-xl bg-teal-600 px-5 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700"
+            >
+              {language === 'am' ? 'መለያ ይፍጠሩ' : 'Get started'}
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6">
+            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <Search className="h-5 w-5" />
+            </div>
+            <div className="mb-2 text-xs font-bold tracking-widest text-slate-400">01</div>
+            <h3 className="text-base font-bold text-slate-900">{language === 'am' ? 'ቤት ይፈልጉ' : 'Explore available homes'}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {language === 'am'
+                ? 'በአካባቢ፣ በዋጋ እና በቤት አይነት ይፈልጉ።'
+                : 'Search by location, monthly budget, property type and the features you need. Preview listings before creating an account.'}
+            </p>
+          </article>
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6">
+            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <UserCheck className="h-5 w-5" />
+            </div>
+            <div className="mb-2 text-xs font-bold tracking-widest text-slate-400">02</div>
+            <h3 className="text-base font-bold text-slate-900">{language === 'am' ? 'ይግቡ እና ዝርዝር ይመልከቱ' : 'Sign in for the full picture'}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {language === 'am'
+                ? 'መለያ ከፈጠሩ በኋላ የቤቱን ሙሉ መረጃ እና የሚያስተዋውቀውን ሰው ያያሉ።'
+                : 'Create an account to see full property information and the listing contact details available to members.'}
+            </p>
+          </article>
+          <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs sm:p-6">
+            <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <MessageCircle className="h-5 w-5" />
+            </div>
+            <div className="mb-2 text-xs font-bold tracking-widest text-slate-400">03</div>
+            <h3 className="text-base font-bold text-slate-900">{language === 'am' ? 'ተገናኝተው ቀጣዩን እርምጃ ይውሰዱ' : 'Connect and take the next step'}</h3>
+            <p className="mt-2 text-sm leading-6 text-slate-600">
+              {language === 'am'
+                ? 'ስለ ቤቱ ከባለቤቱ ወይም ከደላላው ጋር ይነጋገሩ።'
+                : 'Reach out to the property owner or broker, ask questions and arrange the next steps directly.'}
+            </p>
+          </article>
+        </div>
+
+        <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/70 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <div className="text-sm font-bold text-slate-900">{language === 'am' ? 'ቤት ለመፈለግ ዝግጁ ነዎት?' : 'Ready to start your search?'}</div>
+            <p className="mt-1 text-xs leading-5 text-slate-600">{language === 'am' ? 'ከላይ ያለውን ፍለጋ ይጠቀሙ ወይም ለተጨማሪ መዳረሻ ይግቡ።' : 'Use the search above to browse, or create an account to unlock the full member experience.'}</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button type="button" onClick={() => document.getElementById('bete-listings')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-xl border border-indigo-200 bg-white px-4 py-2.5 text-xs font-bold text-indigo-800 transition hover:bg-indigo-100">
+              {language === 'am' ? 'ቤቶችን ይመልከቱ' : 'Browse homes'}
+            </button>
+            {!currentUser && <button type="button" onClick={() => onOpenAuth('signup')} className="rounded-xl bg-indigo-700 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-800">{language === 'am' ? 'ይመዝገቡ' : 'Create account'}</button>}
+          </div>
+        </div>
+      </section>
+
       {/* Listings Grid */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <section id="bete-listings" className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         {!currentUser && (
           <div className="mb-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-teal-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-center">
             <div className="text-sm text-slate-700">
