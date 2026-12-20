@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { HouseListing } from './types';
 import { Navbar } from './components/Navbar';
@@ -12,7 +12,14 @@ import { Dashboard } from './components/Dashboard';
 import { MessagesPanel } from './components/MessagesPanel';
 import { t } from './i18n/translations';
 
-const BeteAppContent: React.FC = () => {
+type Theme = 'light' | 'dark';
+
+interface BeteAppContentProps {
+  theme: Theme;
+  onToggleTheme: () => void;
+}
+
+const BeteAppContent: React.FC<BeteAppContentProps> = ({ theme, onToggleTheme }) => {
   const { language, currentUser } = useApp();
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
@@ -31,6 +38,8 @@ const BeteAppContent: React.FC = () => {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
       <Navbar
+        theme={theme}
+        onToggleTheme={onToggleTheme}
         activeView={activeView}
         onNavigate={(view) => setActiveView(view)}
         onOpenAuth={(mode) => setAuthModalMode(mode)}
@@ -115,9 +124,24 @@ const BeteAppContent: React.FC = () => {
 };
 
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const savedTheme = localStorage.getItem('bete-theme');
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme;
+    return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('bete-theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((current) => (current === 'light' ? 'dark' : 'light'));
+  };
+
   return (
     <AppProvider>
-      <BeteAppContent />
+      <BeteAppContent theme={theme} onToggleTheme={toggleTheme} />
     </AppProvider>
   );
 }
