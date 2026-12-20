@@ -284,7 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* BROKER: INCOMING HOUSE OWNER REQUESTS & ACCEPTED CLIENTS */}
       {currentUser.role === 'broker' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+          <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
               <UserCheck className="h-5 w-5 text-amber-600" />
               {t(language, 'ownerRequestsTab')} ({incomingBrokerReqs.length})
@@ -350,7 +350,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             )}
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+          <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
               <Users className="h-5 w-5 text-teal-600" />
               {t(language, 'myClientsTab')} ({acceptedOwnerClients.length})
@@ -390,7 +390,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* OWNER: SENT BROKER REQUESTS */}
       {currentUser.role === 'owner' && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
               <ShieldCheck className="h-5 w-5 text-teal-600" />
@@ -442,7 +442,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* BROKER / OWNER: INCOMING CLIENT RENTAL REQUESTS */}
       {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
-        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+        <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
             <MessageSquare className="h-5 w-5 text-teal-600" />
             {t(language, 'incomingRequestsTab')} ({incomingRentalReqs.length})
@@ -509,7 +509,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* CLIENT: SENT RENTAL REQUESTS & FOLLOWED HOUSES */}
       {currentUser.role === 'client' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+          <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
               <MessageSquare className="h-5 w-5 text-teal-600" />
               {t(language, 'myRequestsTab')} ({mySentRentalReqs.length})
@@ -555,7 +555,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             )}
           </div>
 
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+          <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
               <Heart className="h-5 w-5 text-rose-500" />
               {t(language, 'savedHousesTab')} ({followedHouses.length})
@@ -597,7 +597,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* REAL-TIME NOTIFICATIONS FEED */}
-      <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
+      <div className="dashboard-panel rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
             <Bell className="h-5 w-5 text-amber-500" />
