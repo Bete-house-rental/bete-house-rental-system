@@ -107,6 +107,8 @@ export interface CreateHousePayload {
 
 interface AppContextValue {
   language: Language;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
   toggleLanguage: () => void;
   setLanguage: (lang: Language) => void;
   users: User[];
@@ -180,6 +182,23 @@ const AppContext = createContext<AppContextValue | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<PersistedState>(() => loadInitialState());
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('bete_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('bete_theme', theme);
+    } catch {
+      // Keep the selected theme for this session if storage is unavailable.
+    }
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((current) => (current === 'light' ? 'dark' : 'light'));
 
   useEffect(() => {
     try {
@@ -718,6 +737,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     <AppContext.Provider
       value={{
         language: state.language,
+        theme,
+        toggleTheme,
         toggleLanguage,
         setLanguage,
         users: state.users,
