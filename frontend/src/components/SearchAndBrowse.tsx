@@ -473,7 +473,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
 
                       <div className="flex items-center gap-2">
                         <button
-                          onClick={() => onSelectHouse(house)}
+                          onClick={() => handleSelectHouse(house)}
                           className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-700 transition hover:bg-teal-600 hover:text-white"
                         >
                           {currentUser ? t(language, 'viewDetails') : (language === 'am' ? 'ዝርዝሩን ለማየት ይግቡ' : 'Log in for details')}
