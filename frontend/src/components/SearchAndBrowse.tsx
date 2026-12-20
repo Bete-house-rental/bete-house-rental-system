@@ -77,7 +77,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
   return (
     <div>
       {/* Light, Crisp White + Emerald Teal Hero Section */}
-      <section className="border-b border-slate-200 bg-gradient-to-b from-white via-teal-50/40 to-slate-50">
+      <section className="marketplace-hero border-b border-slate-200 bg-gradient-to-b from-white via-teal-50/40 to-slate-50">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-12">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
@@ -120,7 +120,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
           </div>
 
           {/* Search Bar & Filter Panel */}
-          <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="marketplace-search mt-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
@@ -365,7 +365,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({
               return (
                 <article
                   key={house.id}
-                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md"
+                  className="marketplace-listing group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-teal-300 hover:shadow-md"
                 >
                   {/* Image */}
                   <div
