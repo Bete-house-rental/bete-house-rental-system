@@ -368,6 +368,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser, followedHouseIds]);
 
   const uploadListingImages = useCallback(async (images: string[], userId: string): Promise<string[]> => {
+    // Storage RLS authorizes uploads against auth.uid(), so use the verified
+    // Supabase session identity rather than relying only on the UI profile.
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const authenticatedUserId = authData.user?.id;
+    if (authError || !authenticatedUserId) {
+      throw new Error('Your sign-in session is no longer valid. Please sign in again before uploading property images.');
+    }
+    if (authenticatedUserId !== userId) {
+      throw new Error('Your account session does not match the active Bete profile. Please sign out and sign in again, then retry the upload.');
+    }
+
     const stored: string[] = [];
     for (const image of images) {
       if (!image.startsWith('data:')) {
@@ -378,7 +389,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const blob = await response.blob();
       if (blob.size > 5 * 1024 * 1024) throw new Error('Each property image must be 5 MB or smaller.');
       const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
-      const filePath = userId + '/' + crypto.randomUUID() + '.' + extension;
+      // The first folder segment must equal auth.uid() for the
+      // "Authenticated users upload their own property images" policy.
+      const filePath = authenticatedUserId + '/' + crypto.randomUUID() + '.' + extension;
       const { error } = await supabase.storage.from('property-images').upload(filePath, blob, {
         contentType: blob.type || 'image/jpeg',
         upsert: false,
