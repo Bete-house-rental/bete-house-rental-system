@@ -213,9 +213,6 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     });
   }
 
-  const staged = await callSecuritySetup('stage', { email, registrationNonce: securitySetupNonce, items: input.securityQuestions });
-  if (!staged.ok) return { ok: false, error: staged.error || 'Could not save security questions.' };
-
   const { data, error } = await supabase.auth.signUp({
     email,
     password: input.password,
@@ -227,6 +224,19 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
 
   if (error) return { ok: false, error: explainAuthSetupError(error.message) };
   if (!data.user) return { ok: false, error: 'Supabase did not return a user account.' };
+
+  // Supabase can return an existing user with no identities for duplicate
+  // email signups. Never let that attempt overwrite the real signup's staged answers.
+  if (!data.user.identities?.length) {
+    return { ok: false, error: 'An account with this email already exists. Sign in instead.' };
+  }
+
+  // Stage only after Supabase has confirmed that this request created the user.
+  // This prevents a duplicate signup attempt from replacing another attempt's nonce.
+  const staged = await callSecuritySetup('stage', { email, registrationNonce: securitySetupNonce, items: input.securityQuestions });
+  if (!staged.ok) {
+    return { ok: false, error: 'Your account was created, but security questions could not be saved. Sign in and use security setup recovery to finish registration.' };
+  }
 
   if (!data.session) {
     return {
