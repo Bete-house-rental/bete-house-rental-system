@@ -151,10 +151,6 @@ export async function signIn(email: string, password: string): Promise<AuthResul
       const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false } });
       if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized. Please sign in again.' }; }
     }
-    const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
-    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Could not complete security-question setup.' }; }
-    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false } });
-    if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized.' }; }
     return { ok: true, data: profile };
   } catch (profileError) {
     await clearIncompleteAuthSession();
@@ -242,6 +238,10 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
       await clearIncompleteAuthSession();
       return { ok: false, error: 'Your account was created, but Bete could not find its profile. The on_auth_user_created trigger may be missing. Complete the Supabase setup in backend/supabase/SPRINT_1_2_SETUP.md, then sign in again.' };
     }
+    const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
+    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Could not complete security-question setup.' }; }
+    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false } });
+    if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized.' }; }
     return { ok: true, data: profile };
   } catch (profileError) {
     await clearIncompleteAuthSession();
