@@ -297,7 +297,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 activeView === 'dashboard' ? 'bg-teal-600 text-white' : 'text-slate-600'
               }`}
             >
-              {currentUser.role === 'client' ? 'My rental journey' : currentUser.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
+              {activeRole === 'client' ? 'My rental journey' : activeRole === 'owner' ? 'Property workspace' : 'Broker workspace'}
             </button>
             <button
               onClick={() => onNavigate('messages')}
