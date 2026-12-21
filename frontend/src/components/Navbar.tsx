@@ -78,7 +78,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
           </button>
 
-          {currentUser && currentUser.role !== 'broker' && (
+          {currentUser && (
             <button
               onClick={() => onNavigate('brokers')}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -261,7 +261,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
         >
           {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
         </button>
-        {currentUser && currentUser.role !== 'broker' && (
+        {currentUser && (
           <button
             onClick={() => onNavigate('brokers')}
             className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
