@@ -303,11 +303,16 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                   {t(language, 'loginToRequestBtn')}
                 </button>
               </div>
+            ) : currentUser.id === house.postedById ? (
+              <p className="mt-2 text-xs font-semibold text-teal-700">
+                {language === 'am'
+                  ? 'ይህ የእርስዎ ቤት ነው — ሁኔታውን እና ዋጋውን በ "የእኔ ገጽ" ማስተካከል ይችላሉ።'
+                  : 'This is your own listing — manage status and incoming requests in My Workspace.'}
+              </p>
             ) : activeRole !== 'client' ? (
               <p className="mt-2 text-xs font-semibold text-slate-700">
                 Switch to Client Mode to send rental requests or start a rental conversation.
               </p>
-            ) : currentUser.id === house.postedById ? (
               <p className="mt-2 text-xs font-semibold text-teal-700">
                 {language === 'am'
                   ? 'ይህ የእርስዎ ቤት ነው — ሁኔታውን እና ዋጋውን በ "የእኔ ገጽ" ማስተካከል ይችላሉ።'
