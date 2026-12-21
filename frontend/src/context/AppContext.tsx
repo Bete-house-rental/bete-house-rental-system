@@ -13,7 +13,7 @@ import {
   UserRole,
 } from '../types';
 import { supabase } from '../lib/supabase';
-import { fetchUserProfile, requestPasswordReset as sendResetEmail, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
+import { fetchUserProfile, requestPasswordReset as sendResetEmail, restoreSession, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
 import {
   loadWorkspace,
   mapBrokerRequestRow,
@@ -209,8 +209,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const restore = async () => {
       setAuthLoading(true);
       try {
-        const { data } = await supabase.auth.getSession();
-        const user = data.session?.user ? await fetchUserProfile(data.session.user.id) : null;
+        const user = await restoreSession();
         if (!active) return;
         setCurrentUser(user);
         const workspace = await loadWorkspace(user?.id);
@@ -243,10 +242,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         try {
-          const profile = await fetchUserProfile(session.user.id);
+          const profile = await restoreSession();
           if (!active) return;
           setCurrentUser(profile);
-          const workspace = await loadWorkspace(session.user.id);
+          const workspace = await loadWorkspace(profile?.id);
           if (active) applyWorkspace(workspace);
         } catch (error) {
           if (active) setDataError(errorMessage(error));
