@@ -459,3 +459,30 @@
 :root[data-theme='dark'] [class*='hover:border-teal-']:hover {
   border-color: #668b70 !important;
 }
+
+
+/* Prevent white hover utilities from turning dark-mode labels invisible. */
+:root[data-theme='dark'] [class*='hover:bg-white']:hover,
+:root[data-theme='dark'] [class*='hover:bg-white']:hover * {
+  background-color: var(--surface-hover) !important;
+  color: var(--text) !important;
+}
+:root[data-theme='dark'] [class*='hover:bg-slate-50']:hover,
+:root[data-theme='dark'] [class*='hover:bg-slate-100']:hover,
+:root[data-theme='dark'] [class*='hover:bg-gray-50']:hover,
+:root[data-theme='dark'] [class*='hover:bg-gray-100']:hover,
+:root[data-theme='dark'] [class*='hover:bg-zinc-50']:hover,
+:root[data-theme='dark'] [class*='hover:bg-zinc-100']:hover,
+:root[data-theme='dark'] [class*='hover:bg-neutral-50']:hover,
+:root[data-theme='dark'] [class*='hover:bg-neutral-100']:hover,
+:root[data-theme='dark'] [class*='hover:bg-stone-50']:hover,
+:root[data-theme='dark'] [class*='hover:bg-stone-100']:hover {
+  background-color: var(--surface-hover) !important;
+}
+:root[data-theme='dark'] .group:hover [class*='group-hover:bg-white'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:bg-slate-50'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:bg-slate-100'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:bg-gray-50'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:bg-gray-100'] {
+  background-color: var(--surface-hover) !important;
+}
