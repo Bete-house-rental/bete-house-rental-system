@@ -105,12 +105,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
         { label: 'Connected owners', value: acceptedOwnerClients.length, detail: 'Owners you currently represent' },
       ];
 
-  const dashboardIntro = currentUser.role === 'client'
-    ? 'Find a place that feels like home. Keep track of saved properties and the rental conversations you have started.'
-    : currentUser.role === 'owner'
-    ? 'Manage your property, respond to prospective tenants, and build trusted connections with verified brokers.'
-    : 'Manage your property portfolio, review owner enquiries, and stay on top of your client relationships.';
-
   const rolePresentation = currentUser.role === 'client'
     ? {
         eyebrow: 'YOUR RENTAL JOURNEY',
