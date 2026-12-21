@@ -12,6 +12,7 @@ create table if not exists public.pending_security_question_setups (
   email_hash text not null,
   question_id text not null references public.security_question_catalog(id),
   answer_hash text not null,
+  registration_nonce_hash text not null,
   expires_at timestamptz not null,
   created_at timestamptz not null default now(),
   primary key (email_hash, question_id)
