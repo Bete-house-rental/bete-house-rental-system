@@ -117,7 +117,7 @@ async function clearIncompleteAuthSession(): Promise<void> {
 }
 
 const SECURITY_SETUP_URL = String(import.meta.env.VITE_SUPABASE_URL || '') + '/functions/v1/security-question-setup';
-async function callSecuritySetup(action: 'stage' | 'finalize', payload: Record<string, unknown>, accessToken?: string): Promise<{ok:boolean;error?:string}> {
+async function callSecuritySetup(action: 'stage' | 'finalize' | 'recover', payload: Record<string, unknown>, accessToken?: string): Promise<{ok:boolean;error?:string}> {
   try {
     const response = await fetch(SECURITY_SETUP_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) }, body: JSON.stringify({ action, ...payload }) });
     const result = await response.json().catch(() => ({}));
@@ -148,7 +148,7 @@ export async function signIn(email: string, password: string): Promise<AuthResul
     }
     if (data.user.user_metadata?.security_questions_required === true) {
       const securitySetup = await callSecuritySetup('finalize', {}, data.session?.access_token);
-      if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Complete your security-question setup before continuing.' }; }
+      if (!securitySetup.ok) { return { ok: false, error: securitySetup.error || 'Complete your security-question setup before continuing.' }; }
       const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
       if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized. Please sign in again.' }; }
     }
@@ -261,6 +261,17 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     const message = profileError instanceof Error ? profileError.message : 'Account created, but the profile could not be loaded.';
     return { ok: false, error: explainAuthSetupError(message) };
   }
+}
+
+export async function recoverSecurityQuestions(items: { questionId: string; answer: string }[]): Promise<AuthResult> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return { ok: false, error: 'Your sign-in session expired. Please sign in again.' };
+  const result = await callSecuritySetup('recover', { items }, token);
+  if (!result.ok) return { ok: false, error: result.error || 'Could not recover security questions.' };
+  const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
+  if (metadataUpdate.error) return { ok: false, error: 'Security questions were saved, but account setup could not be finalized. Please sign in again.' };
+  return { ok: true };
 }
 
 export async function signOut(): Promise<AuthResult> {
