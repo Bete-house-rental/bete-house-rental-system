@@ -4,6 +4,7 @@ import { User, UserRole } from '../types';
 interface ProfileRow {
   id: string;
   role: UserRole;
+  owner_type: 'broker' | 'landlord' | null;
   full_name: string;
   email: string;
   phone: string;
@@ -58,7 +59,9 @@ export interface AuthResult<T = void> {
 export function mapProfile(row: ProfileRow): User {
   return {
     id: row.id,
-    role: row.role,
+    // Aron stores brokers as role='owner' with owner_type='broker'.
+    // Normalize that database representation to the UI's existing broker role.
+    role: row.role === 'owner' && row.owner_type === 'broker' ? 'broker' : row.role,
     name: row.full_name,
     email: row.email,
     phone: row.phone,
