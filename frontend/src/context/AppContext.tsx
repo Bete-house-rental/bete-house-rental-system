@@ -441,11 +441,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser, houses, uploadListingImages]);
 
   const updateHouseStatus = useCallback(async (houseId: string, status: ListingStatus): Promise<ActionResult> => {
-    const { error } = await supabase.from('houses').update({ status }).eq('id', houseId);
+    if (!currentUser) return { ok: false, error: 'Please sign in to update this property.' };
+    const listing = houses.find((house) => house.id === houseId);
+    if (!listing || listing.postedById !== currentUser.id) {
+      return { ok: false, error: 'You can only change the status of properties posted by your account.' };
+    }
+
+    const { data, error } = await supabase
+      .from('houses')
+      .update({ status })
+      .eq('id', houseId)
+      .eq('posted_by', currentUser.id)
+      .select('id, status')
+      .maybeSingle();
+
     if (error) return { ok: false, error: error.message };
-    setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, status, updatedAt: new Date().toISOString() } : house));
+    if (!data) return { ok: false, error: 'The property status was not saved. Refresh the page and try again.' };
+
+    setHouses((prev) => prev.map((house) => house.id === houseId
+      ? { ...house, status: data.status as ListingStatus, updatedAt: new Date().toISOString() }
+      : house));
     return { ok: true };
-  }, []);
+  }, [currentUser, houses]);
 
   const updateHousePrice = useCallback(async (houseId: string, newPrice: number): Promise<ActionResult> => {
     if (!Number.isFinite(newPrice) || newPrice <= 0) return { ok: false, error: 'Enter a valid monthly rent.' };
