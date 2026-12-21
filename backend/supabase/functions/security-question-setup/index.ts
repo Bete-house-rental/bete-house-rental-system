@@ -11,7 +11,7 @@ const allowedQuestions = new Set(['first_pet','childhood_city','first_school','f
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const hex = (bytes: Uint8Array) => Array.from(bytes).map((b) => b.toString(16).padStart(2,'0')).join('');
-const normalizeAnswer = (value: unknown) => typeof value === 'string' ? value.trim().toLowerCase().replace(/\\s+/g,' ') : '';
+const normalizeAnswer = (value: unknown) => typeof value === 'string' ? value.trim().toLowerCase().replace(/\s+/g,' ') : '';
 async function sha256(value: string) {
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))));
 }
@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === 'stage') {
       const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email)) return json({ok:false,error:'Enter a valid email address.'},400);
+      if (!/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email)) return json({ok:false,error:'Enter a valid email address.'},400);
       if (!Array.isArray(body.items) || body.items.length !== 3) return json({ok:false,error:'Choose exactly three security questions.'},400);
       const seen = new Set<string>();
       const emailHash = await sha256(email);
@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
       return json({ok:true});
     }
     if (body.action === 'finalize') {
-      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\\s+/i,'').trim();
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i,'').trim();
       if (!token) return json({ok:false,error:'Sign in after confirming your email to finish setup.'},401);
       const { data:{user}, error:userError } = await admin.auth.getUser(token);
       if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
