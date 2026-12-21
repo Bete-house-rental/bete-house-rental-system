@@ -12,6 +12,10 @@ For the existing project, run only these additive/hardening migrations in order:
 2. `backend/supabase/migrations/20261219_property_image_storage.sql`.
 3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (grants anonymous users only the preview columns and hides public broker/owner profiles).
 4. `backend/supabase/migrations/20261221_arons_security_hardening.sql` (locks trigger-only notification functions out of the API and ensures the preview view runs with caller permissions).
+5. `backend/supabase/migrations/20261221_secure_signup_questions.sql` (creates the public question catalog plus private pending and completed answer-hash tables; raw answers are never stored).
+
+After applying the migration, deploy `backend/supabase/functions/security-question-setup/index.ts` as the `security-question-setup` Supabase Edge Function. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only as an Edge Function secret. New registrations stage PBKDF2-SHA256 answer hashes before Supabase email confirmation; after the user confirms and signs in, the function associates the hashes with that authenticated user. The app does not allow a newly registered account through the sign-in flow until this setup completes.
+
 
 ### Other Supabase projects
 
