@@ -95,8 +95,8 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
   ].filter(Boolean);
 
   return (
-    <div className="pb-0">
-      <section className="relative overflow-hidden bg-[#f4f8f6]">
+    <div className="bete-homepage pb-0">
+      <section className="bete-home-hero relative overflow-hidden bg-[#f4f8f6]">
         <div className="absolute -left-32 -top-24 h-96 w-96 rounded-full bg-teal-100/70 blur-3xl" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[1.02fr_.98fr] lg:gap-14 lg:py-20">
           <div className="relative z-10">
@@ -274,7 +274,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="overflow-hidden rounded-3xl"><img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=900&q=85" alt="Sunlit modern living space" className="h-56 w-full object-cover sm:h-72" /></div>
               <div className="mt-9 overflow-hidden rounded-3xl"><img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=85" alt="Contemporary house interior" className="h-56 w-full object-cover sm:h-72" /></div>
-              <div className="col-span-2 rounded-3xl bg-[#eaf4f0] p-5 sm:p-6"><p className="text-xs font-bold uppercase tracking-widest text-teal-800">A simple experience</p><p className="mt-2 text-lg font-extrabold text-slate-900">From the first search to the next conversation.</p><p className="mt-1 text-sm leading-6 text-slate-600">Everything you need to move forward, thoughtfully organized.</p></div>
+              <div className="bete-home-promise col-span-2 rounded-3xl bg-[#eaf4f0] p-5 sm:p-6"><p className="text-xs font-bold uppercase tracking-widest text-teal-800">A simple experience</p><p className="mt-2 text-lg font-extrabold text-slate-900">From the first search to the next conversation.</p><p className="mt-1 text-sm leading-6 text-slate-600">Everything you need to move forward, thoughtfully organized.</p></div>
             </div>
           </div>
         </div>
