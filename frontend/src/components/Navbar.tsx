@@ -277,7 +277,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             activeView === 'browse' ? 'bg-teal-600 text-white' : 'text-slate-600'
           }`}
         >
-          {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
+          {activeRole === 'client' ? 'Find a home' : activeRole === 'owner' ? 'Explore homes' : activeRole === 'broker' ? 'Property market' : t(language, 'navBrowse')}
         </button>
         {currentUser && (
           <button
