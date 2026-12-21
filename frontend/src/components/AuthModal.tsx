@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
   Home,
   Lock,
   ShieldAlert,
@@ -20,6 +21,19 @@ interface AuthModalProps {
   onOwnerSignedUp: () => void;
   onAuthSuccess: () => void;
 }
+
+const PasswordRequirements: React.FC<{ password: string }> = ({ password }) => {
+  const evaluation = evaluatePassword(password);
+  const rules = [
+    ['minLength', 'At least 8 characters'],
+    ['hasUppercase', 'One uppercase letter (A-Z)'],
+    ['hasLowercase', 'One lowercase letter (a-z)'],
+    ['hasNumber', 'One number (0-9)'],
+    ['hasSpecial', 'One special character (!@#$...)'],
+  ] as const;
+  const strength = evaluation.isValid ? (password.length >= 10 ? 'Strong' : 'Good') : password ? 'Needs work' : '—';
+  return <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div className="flex items-center justify-between text-[11px] font-semibold"><span className="text-slate-600">Password strength</span><span className="text-slate-500">{strength}</span></div><div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200"><div className={'h-full rounded-full transition-all ' + (evaluation.isValid ? 'w-full bg-emerald-500' : evaluation.score >= 3 ? 'w-2/3 bg-amber-500' : password ? 'w-1/3 bg-rose-500' : 'w-0')} /></div><ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">{rules.map(([key,label]) => <li key={key} className={'flex items-center gap-1.5 text-[11px] ' + (evaluation.checks[key] ? 'text-emerald-700' : 'text-slate-500')}><CheckCircle2 className={'h-3.5 w-3.5 ' + (evaluation.checks[key] ? 'text-emerald-600' : 'text-slate-300')} /><span>{label}</span></li>)}</ul></div>;
+};
 
 export const AuthModal: React.FC<AuthModalProps> = ({
   initialMode,
@@ -479,6 +493,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="Min 8 characters"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
                   />
+                  <PasswordRequirements password={password} />
                 </div>
               </div>
 
