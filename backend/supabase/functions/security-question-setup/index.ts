@@ -41,9 +41,12 @@ Deno.serve(async (req: Request) => {
       if (!/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email)) return json({ok:false,error:'Enter a valid email address.'},400);
       if (!Array.isArray(body.items) || body.items.length !== 3) return json({ok:false,error:'Choose exactly three security questions.'},400);
       const seen = new Set<string>();
+      const registrationNonce = typeof body.registrationNonce === 'string' ? body.registrationNonce : '';
+      if (registrationNonce.length < 32 || registrationNonce.length > 128) return json({ok:false,error:'Invalid signup security token.'},400);
+      const nonceHash = await sha256(registrationNonce);
       const emailHash = await sha256(email);
       const expiresAt = new Date(Date.now() + 7*24*60*60*1000).toISOString();
-      const prepared: {email_hash:string;question_id:string;answer_hash:string;expires_at:string}[] = [];
+      const prepared: {email_hash:string;question_id:string;answer_hash:string;registration_nonce_hash:string;expires_at:string}[] = [];
       for (const raw of body.items) {
         if (!raw || typeof raw !== 'object') return json({ok:false,error:'Invalid security question.'},400);
         const item = raw as Record<string,unknown>;
@@ -51,7 +54,7 @@ Deno.serve(async (req: Request) => {
         const answer = normalizeAnswer(item.answer);
         if (!allowedQuestions.has(id) || seen.has(id) || answer.length < 2 || answer.length > 200) return json({ok:false,error:'Use three different valid questions and answers between 2 and 200 characters.'},400);
         seen.add(id);
-        prepared.push({email_hash:emailHash,question_id:id,answer_hash:await hashAnswer(answer),expires_at:expiresAt});
+        prepared.push({email_hash:emailHash,question_id:id,answer_hash:await hashAnswer(answer),registration_nonce_hash:nonceHash,expires_at:expiresAt});
       }
       const { error: deleteError } = await admin.from('pending_security_question_setups').delete().eq('email_hash',emailHash);
       if (deleteError) return json({ok:false,error:'Could not stage security questions.'},500);
@@ -65,7 +68,9 @@ Deno.serve(async (req: Request) => {
       const { data:{user}, error:userError } = await admin.auth.getUser(token);
       if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
       const emailHash = await sha256(user.email.trim().toLowerCase());
-      const { data: pending, error: pendingError } = await admin.from('pending_security_question_setups').select('question_id,answer_hash').eq('email_hash',emailHash).gt('expires_at',new Date().toISOString());
+      const registrationNonce = typeof user.user_metadata?.security_setup_nonce === 'string' ? user.user_metadata.security_setup_nonce : '';
+      const nonceHash = registrationNonce ? await sha256(registrationNonce) : '';
+      const { data: pending, error: pendingError } = await admin.from('pending_security_question_setups').select('question_id,answer_hash,registration_nonce_hash').eq('email_hash',emailHash).eq('registration_nonce_hash',nonceHash).gt('expires_at',new Date().toISOString());
       if (pendingError) return json({ok:false,error:'Could not retrieve your pending security setup.'},500);
       if (!pending || pending.length !== 3) return json({ok:false,error:'Your security-question setup expired. Please contact support to finish account setup.'},400);
       const { data: existing, error: existingError } = await admin.from('user_security_questions').select('id').eq('user_id',user.id).limit(1);
