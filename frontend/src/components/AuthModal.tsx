@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { StayDuration, UserRole } from '../types';
+import { recoverSecurityQuestions } from '../services/auth';
 import { useApp } from '../context/AppContext';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
 import { PREDEFINED_SECURITY_QUESTIONS, REQUIRED_SECURITY_QUESTIONS, SecurityQuestionDraft, evaluatePassword, validateEmail, validateSecurityQuestionSetup } from '../utils/authValidation';
@@ -52,6 +53,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [successMessage, setSuccessMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
+  const [securityRecoveryMode, setSecurityRecoveryMode] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [signupStep, setSignupStep] = useState<'details' | 'security'>('details');
   const [securityDrafts, setSecurityDrafts] = useState<SecurityQuestionDraft[]>(() => Array.from({ length: REQUIRED_SECURITY_QUESTIONS }, () => ({ questionId: '', answer: '', confirmAnswer: '' })));
@@ -97,13 +99,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     try {
       const res = await login(loginEmail, loginPassword);
       if (!res.ok) {
-        setError(res.error || 'Login failed');
+        const message = res.error || 'Login failed';
+        setError(message);
+        if (message.toLowerCase().includes('security-question setup expired')) setSecurityRecoveryMode(true);
         return;
       }
       onAuthSuccess();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSecurityRecovery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const validation = validateSecurityQuestionSetup(securityDrafts);
+    if (!validation.valid) { setError(validation.error || 'Complete all three security questions.'); return; }
+    setSubmitting(true);
+    try {
+      const recovered = await recoverSecurityQuestions(validation.normalized);
+      if (!recovered.ok) { setError(recovered.error || 'Could not recover security questions.'); return; }
+      const result = await login(loginEmail, loginPassword);
+      if (!result.ok) { setError(result.error || 'Security setup is complete, but sign-in failed. Please sign in again.'); setSecurityRecoveryMode(false); return; }
+      onAuthSuccess();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not recover security questions.');
     } finally {
       setSubmitting(false);
     }
@@ -263,6 +287,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <button type="submit" disabled={submitting} className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white disabled:opacity-60">{submitting ? 'Sending…' : 'Send reset link'}</button>
               </form>
               <button type="button" onClick={() => { setForgotMode(false); setSuccessMessage(''); setError(''); }} className="mt-4 text-xs font-bold text-teal-700 hover:underline">Back to sign in</button>
+            </div>
+          ) : mode === 'login' && securityRecoveryMode ? (
+            <div>
+              <h2 className="text-xl font-extrabold text-slate-900">Recover security-question setup</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">Your account was created, but its original security-question setup could not be matched. Confirm your sign-in details above and choose three new questions to finish setup.</p>
+              <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-800">Your new answers are securely hashed and linked only to the account you are currently signed in to.</div>
+              <form onSubmit={handleSecurityRecovery} className="mt-4 space-y-3">
+                {securityDrafts.map((draft, index) => <div key={index} className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-xs font-bold text-slate-700">Security question {index + 1}</h3><select required value={draft.questionId} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, questionId: event.target.value } : item))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="">Choose a question</option>{PREDEFINED_SECURITY_QUESTIONS.map((question) => <option key={question.id} value={question.id} disabled={securityDrafts.some((item, i) => i !== index && item.questionId === question.id)}>{language === 'am' ? question.label_am : question.label_en}</option>)}</select><input required minLength={2} maxLength={200} type="password" autoComplete="off" value={draft.answer} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, answer: event.target.value } : item))} placeholder="Your answer" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/><input required minLength={2} maxLength={200} type="password" autoComplete="off" value={draft.confirmAnswer} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, confirmAnswer: event.target.value } : item))} placeholder="Confirm your answer" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/></div>)}
+                <button type="submit" disabled={submitting} className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white disabled:opacity-60">{submitting ? 'Saving security setup…' : 'Save questions and continue'}</button>
+                <button type="button" onClick={() => { setSecurityRecoveryMode(false); setError(''); }} className="w-full text-xs font-semibold text-teal-700 hover:underline">Back to sign in</button>
+              </form>
             </div>
           ) : mode === 'login' ? (
             <div>
