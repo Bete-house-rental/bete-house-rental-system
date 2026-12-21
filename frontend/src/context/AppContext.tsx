@@ -91,6 +91,9 @@ interface AppContextValue {
   setLanguage: (lang: Language) => void;
   users: User[];
   currentUser: User | null;
+  activeRole: UserRole | null;
+  switchToClientMode: () => void;
+  switchToAccountMode: () => void;
   houses: HouseListing[];
   publicPreviews: PublicHousePreview[];
   rentalRequests: RentalRequest[];
@@ -146,6 +149,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [language, setLanguageState] = useState<Language>(getInitialLanguage);
   const [users, setUsers] = useState<User[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [clientMode, setClientMode] = useState(false);
   const [houses, setHouses] = useState<HouseListing[]>([]);
   const [publicPreviews, setPublicPreviews] = useState<PublicHousePreview[]>([]);
   const [rentalRequests, setRentalRequests] = useState<RentalRequest[]>([]);
@@ -173,6 +177,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [language, setLanguage]);
 
   const resetFilters = useCallback(() => setFilters(DEFAULT_FILTERS), []);
+
+  // Mode switching is UI-only: the authenticated profile role and database identity never change.
+  const activeRole: UserRole | null = currentUser
+    ? (clientMode && currentUser.role !== 'client' ? 'client' : currentUser.role)
+    : null;
+  const switchToClientMode = useCallback(() => {
+    if (currentUser && (currentUser.role === 'owner' || currentUser.role === 'broker')) setClientMode(true);
+  }, [currentUser]);
+  const switchToAccountMode = useCallback(() => setClientMode(false), []);
 
   const applyWorkspace = useCallback((data: Awaited<ReturnType<typeof loadWorkspace>>) => {
     setUsers(data.users);
@@ -240,6 +253,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (event !== 'SIGNED_OUT') return;
 
       setCurrentUser(null);
+      setClientMode(false);
       void loadWorkspace(null).then((workspace) => {
         if (active) applyWorkspace(workspace);
       }).catch((error) => {
@@ -279,6 +293,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const result = await signIn(email, password);
     if (!result.ok || !result.data) return { ok: false, error: result.error || 'Login failed.' };
     setCurrentUser(result.data);
+    setClientMode(false);
     try {
       applyWorkspace(await loadWorkspace(result.data.id));
     } catch (error) {
@@ -299,6 +314,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (result.data) {
       setCurrentUser(result.data);
+      setClientMode(false);
       try {
         applyWorkspace(await loadWorkspace(result.data.id));
       } catch (error) {
@@ -315,6 +331,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setCurrentUser(null);
+    setClientMode(false);
     setRentalRequests([]);
     setBrokerRequests([]);
     setMessages([]);
@@ -393,7 +410,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const createHouse = useCallback(async (payload: CreateHousePayload): Promise<ActionResult<HouseListing>> => {
-    if (!currentUser || (currentUser.role !== 'broker' && currentUser.role !== 'owner')) {
+    if (!currentUser || activeRole !== currentUser.role || (currentUser.role !== 'broker' && currentUser.role !== 'owner')) {
       return { ok: false, error: 'Only brokers and house owners can publish listings.' };
     }
     if (currentUser.role === 'broker' && !currentUser.isLicensedVerified) {
@@ -440,7 +457,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDataError(message);
       return { ok: false, error: message };
     }
-  }, [currentUser, houses, uploadListingImages]);
+  }, [currentUser, activeRole, houses, uploadListingImages]);
 
   const updateHouseStatus = useCallback(async (houseId: string, status: ListingStatus): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in to update this property.' };
@@ -550,6 +567,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     initialMessage: string
   ): Promise<ActionResult<RentalRequest>> => {
     if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    if (activeRole !== 'client') return { ok: false, error: 'Switch to Client Mode before sending a rental request.' };
     const house = houses.find((item) => item.id === houseId);
     if (!house) return { ok: false, error: 'This listing is no longer available.' };
     if (house.postedById === currentUser.id) return { ok: false, error: 'You cannot request your own listing.' };
@@ -578,7 +596,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMessages((prev) => [...prev, mapMessageRow(firstMessage)]);
     }
     return { ok: true, data: request };
-  }, [currentUser, houses]);
+  }, [currentUser, activeRole, houses]);
 
   const updateRentalRequestStatus = useCallback(async (requestId: string, status: RentalRequest['status']): Promise<ActionResult> => {
     const { error } = await supabase.from('rental_requests').update({ status }).eq('id', requestId);
@@ -596,7 +614,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     propertyType: string,
     notes: string
   ): Promise<ActionResult> => {
-    if (!currentUser || currentUser.role !== 'owner') return { ok: false, error: 'Only house owners can request broker representation.' };
+    if (!currentUser || currentUser.role !== 'owner' || activeRole !== 'owner') return { ok: false, error: 'Switch back to Owner Mode to request broker representation.' };
     if (!users.some((user) => user.id === brokerId && user.role === 'broker' && user.isLicensedVerified)) {
       return { ok: false, error: 'This broker is not currently verified.' };
     }
@@ -629,7 +647,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setMessages((prev) => [...prev, mapMessageRow(message)]);
     }
     return { ok: true };
-  }, [currentUser, users]);
+  }, [currentUser, activeRole, users]);
 
   const respondToBrokerRequest = useCallback(async (requestId: string, accept: boolean): Promise<ActionResult> => {
     const status = accept ? 'accepted' : 'declined';
@@ -690,6 +708,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setLanguage,
     users,
     currentUser,
+    activeRole,
+    switchToClientMode,
+    switchToAccountMode,
     houses,
     publicPreviews,
     rentalRequests,
@@ -726,7 +747,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sendMessage,
     markAllNotificationsRead,
   }), [
-    language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
+    language, toggleLanguage, setLanguage, users, currentUser, activeRole, switchToClientMode, switchToAccountMode, houses, publicPreviews, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
     authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
