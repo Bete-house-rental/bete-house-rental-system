@@ -111,8 +111,9 @@ function explainAuthSetupError(message: string): string {
 }
 
 async function clearIncompleteAuthSession(): Promise<void> {
-  // Do not leave the browser signed in when the required Bete profile is missing.
-  await supabase.auth.signOut();
+  // Only clear this browser's session. A failed setup in one tab must not
+  // revoke valid sessions on the user's other tabs or devices.
+  await supabase.auth.signOut({ scope: 'local' });
 }
 
 const SECURITY_SETUP_URL = String(import.meta.env.VITE_SUPABASE_URL || '') + '/functions/v1/security-question-setup';
@@ -253,7 +254,8 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
 }
 
 export async function signOut(): Promise<AuthResult> {
-  const { error } = await supabase.auth.signOut();
+  // Bete's logout is for the current browser session, not every device.
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
   return error ? { ok: false, error: error.message } : { ok: true };
 }
 
