@@ -75,10 +75,10 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             }`}
           >
             <Building2 className="h-4 w-4" />
-            {t(language, 'navBrowse')}
+            {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
           </button>
 
-          {currentUser && (
+          {currentUser && currentUser.role !== 'broker' && (
             <button
               onClick={() => onNavigate('brokers')}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 }`}
               >
                 <LayoutDashboard className="h-4 w-4" />
-                {t(language, 'navDashboard')}
+                {currentUser.role === 'client' ? 'My rental journey' : currentUser.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
               </button>
 
               <button
@@ -259,9 +259,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             activeView === 'browse' ? 'bg-teal-600 text-white' : 'text-slate-600'
           }`}
         >
-          {t(language, 'navBrowse')}
+          {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
         </button>
-        {currentUser && (
+        {currentUser && currentUser.role !== 'broker' && (
           <button
             onClick={() => onNavigate('brokers')}
             className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
@@ -279,7 +279,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 activeView === 'dashboard' ? 'bg-teal-600 text-white' : 'text-slate-600'
               }`}
             >
-              {t(language, 'navDashboard')}
+              {currentUser.role === 'client' ? 'My rental journey' : currentUser.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
             </button>
             <button
               onClick={() => onNavigate('messages')}
