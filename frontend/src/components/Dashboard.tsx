@@ -42,7 +42,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const {
     language,
     currentUser,
-    activeRole,
+    currentUser.role,
     houses,
     users,
     rentalRequests,
@@ -82,19 +82,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const myOwnerBrokerReqs = brokerRequests.filter((b) => b.ownerId === currentUser.id);
 
   const acceptedOwnerClients =
-    activeRole === 'broker'
+    currentUser.role === 'broker'
       ? users.filter((u) => (currentUser.clientOwnerIds || []).includes(u.id))
       : [];
 
-  const canPostListing = activeRole === 'owner' ? myListings.length < 1 : currentUser.isLicensedVerified === true;
+  const canPostListing = currentUser.role === 'owner' ? myListings.length < 1 : currentUser.isLicensedVerified === true;
 
-  const dashboardSummary = activeRole === 'client'
+  const dashboardSummary = currentUser.role === 'client'
     ? [
         { label: 'Saved homes', value: followedHouses.length, detail: 'Properties you are keeping an eye on' },
         { label: 'Rental requests', value: mySentRentalReqs.length, detail: 'Your submitted rental enquiries' },
         { label: 'Unread updates', value: notifications.filter((item) => !item.read).length, detail: 'New activity on your account' },
       ]
-    : activeRole === 'owner'
+    : currentUser.role === 'owner'
     ? [
         { label: 'My listings', value: myListings.length, detail: 'Properties you manage' },
         { label: 'Rental enquiries', value: incomingRentalReqs.length, detail: 'Requests from prospective tenants' },
@@ -106,7 +106,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         { label: 'Connected owners', value: acceptedOwnerClients.length, detail: 'Owners you currently represent' },
       ];
 
-  const rolePresentation = activeRole === 'client'
+  const rolePresentation = currentUser.role === 'client'
     ? {
         eyebrow: 'YOUR RENTAL JOURNEY',
         title: 'Find your next place to call home.',
@@ -117,7 +117,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         background: 'from-sky-950 via-teal-900 to-emerald-900',
         accent: 'border-sky-200/20 bg-sky-300/10',
       }
-    : activeRole === 'owner'
+    : currentUser.role === 'owner'
     ? {
         eyebrow: 'LANDLORD PROPERTY DESK',
         title: 'Your property. Your decisions.',
@@ -165,7 +165,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
             <button
               onClick={rolePresentation.action}
-              disabled={activeRole === 'broker' && !currentUser.isLicensedVerified && rolePresentation.actionLabel === 'Create a property listing'}
+              disabled={currentUser.role === 'broker' && !currentUser.isLicensedVerified && rolePresentation.actionLabel === 'Create a property listing'}
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-100"
             >
               {rolePresentation.actionLabel}
@@ -190,19 +190,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 border border-teal-200">
-              {activeRole === 'client'
+              {currentUser.role === 'client'
                 ? t(language, 'roleBadgeClient')
-                : activeRole === 'broker'
+                : currentUser.role === 'broker'
                 ? t(language, 'roleBadgeBroker')
                 : t(language, 'roleBadgeOwner')}
             </span>
-            {activeRole === 'broker' && (
+            {currentUser.role === 'broker' && (
               <span className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold ${currentUser.isLicensedVerified ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'}`}>
                 {currentUser.isLicensedVerified ? <ShieldCheck className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
                 {currentUser.isLicensedVerified ? 'Verified licence' : 'Licence pending review'}{currentUser.licenseNumber ? ' · ' + currentUser.licenseNumber : ''}
               </span>
             )}
-            {activeRole === 'client' && currentUser.phonePrivate && (
+            {currentUser.role === 'client' && currentUser.phonePrivate && (
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
                 <Lock className="h-3 w-3" />
                 {t(language, 'privacyActiveLabel')}
@@ -216,13 +216,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2.5">
-          {activeRole === 'client' && (
+          {currentUser.role === 'client' && (
             <button onClick={onBrowse} className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-teal-700">
               <Home className="h-4 w-4" /> Browse homes
             </button>
           )}
           <button onClick={() => setProfileOpen(true)} className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">Edit profile</button>
-          {activeRole === 'owner' && (
+          {currentUser.role === 'owner' && (
             <button
               onClick={onOpenMatcher}
               className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 text-xs font-bold text-teal-700 hover:bg-teal-100"
@@ -232,7 +232,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
           )}
 
-          {(activeRole === 'broker' || activeRole === 'owner') && (
+          {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
             <button
               onClick={onOpenPostHouse}
               disabled={!canPostListing}
@@ -243,14 +243,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
               }`}
             >
               <Plus className="h-4 w-4" />
-              {activeRole === 'broker' && !currentUser.isLicensedVerified ? 'Licence pending review' : t(language, 'postNewHouseBtn')}
+              {currentUser.role === 'broker' && !currentUser.isLicensedVerified ? 'Licence pending review' : t(language, 'postNewHouseBtn')}
             </button>
           )}
         </div>
       </div>
 
       {/* Owner 1-House Quota Info Banner */}
-      {activeRole === 'owner' && (
+      {currentUser.role === 'owner' && (
         <div
           className={`flex flex-col justify-between gap-2 rounded-2xl border p-4 sm:flex-row sm:items-center ${
             myListings.length >= 1
@@ -279,7 +279,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER / OWNER: MY LISTINGS + STATUS MANAGEMENT */}
-      {(activeRole === 'broker' || activeRole === 'owner') && (
+      {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -413,7 +413,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER: INCOMING HOUSE OWNER REQUESTS & ACCEPTED CLIENTS */}
-      {activeRole === 'broker' && (
+      {currentUser.role === 'broker' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -520,7 +520,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* OWNER: SENT BROKER REQUESTS */}
-      {activeRole === 'owner' && (
+      {currentUser.role === 'owner' && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
@@ -572,7 +572,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* BROKER / OWNER: INCOMING CLIENT RENTAL REQUESTS */}
-      {(activeRole === 'broker' || activeRole === 'owner') && (
+      {(currentUser.role === 'broker' || currentUser.role === 'owner') && (
         <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
           <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
             <MessageSquare className="h-5 w-5 text-teal-600" />
@@ -641,7 +641,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       )}
 
       {/* CLIENT: SENT RENTAL REQUESTS & FOLLOWED HOUSES */}
-      {activeRole === 'client' && (
+      {currentUser.role === 'client' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-2xs">
             <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-slate-900">
