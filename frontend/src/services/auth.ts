@@ -260,7 +260,15 @@ export async function signOut(): Promise<AuthResult> {
 export async function restoreSession(): Promise<User | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.user) return null;
-  return fetchUserProfile(data.session.user.id);
+  const sessionUser = data.session.user;
+  if (sessionUser.user_metadata?.security_questions_required === true) {
+    const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
+    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return null; }
+    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
+    if (metadataUpdate.error) { await clearIncompleteAuthSession(); return null; }
+  }
+  try { return await fetchUserProfile(sessionUser.id); }
+  catch { await clearIncompleteAuthSession(); return null; }
 }
 
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
