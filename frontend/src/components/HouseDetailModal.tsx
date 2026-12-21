@@ -36,6 +36,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   const {
     language,
     currentUser,
+    activeRole,
     getUserById,
     followedHouseIds,
     toggleFollowHouse,
@@ -300,6 +301,10 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                   {t(language, 'loginToRequestBtn')}
                 </button>
               </div>
+            ) : activeRole !== 'client' ? (
+              <p className="mt-2 text-xs font-semibold text-slate-700">
+                Switch to Client Mode to send rental requests or start a rental conversation.
+              </p>
             ) : currentUser.id === house.postedById ? (
               <p className="mt-2 text-xs font-semibold text-teal-700">
                 {language === 'am'
