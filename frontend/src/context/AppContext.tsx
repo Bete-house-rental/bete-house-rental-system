@@ -36,6 +36,7 @@ const DEFAULT_FILTERS: SearchFilters = {
 
 export interface RegisterPayload {
   role: UserRole;
+  securityQuestions: { questionId: string; answer: string }[];
   name: string;
   email: string;
   phone: string;
