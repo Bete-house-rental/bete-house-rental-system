@@ -2,10 +2,20 @@
 
 Apply these scripts in order in the Supabase SQL Editor:
 
-1. `backend/supabase/schema.sql` (only on a new project; it creates the base schema).
-2. `backend/supabase/migrations/20261219_sprint_1_2_hardening.sql`.
-3. `backend/supabase/migrations/20261219_property_image_storage.sql`.
-4. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (restricts anonymous access to the approved house-preview fields and hides public broker/owner profiles).
+### Existing Aron BETE project
+
+The existing Aron project already has its own schema, `owner_type` account model, profile trigger, RLS policies, security tables, and data. **Do not run `backend/supabase/schema.sql` against it**; that file is only for creating a brand-new database and uses a different account-role model. Keep the existing `profiles.role = 'owner'` plus `profiles.owner_type = 'landlord' | 'broker'` structure. The frontend normalizes broker profiles at the data boundary.
+
+For the existing project, run only these additive/hardening migrations in order:
+
+1. `backend/supabase/migrations/20261219_sprint_1_2_hardening.sql` (owner-type-aware listing permissions and notification triggers).
+2. `backend/supabase/migrations/20261219_property_image_storage.sql`.
+3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (restricts anonymous access to the approved house-preview fields and hides public broker/owner profiles).
+
+### Brand-new Supabase project
+
+1. `backend/supabase/schema.sql`.
+2. The three migrations above, in the same order.
 
 Then configure Authentication → URL Configuration with the local and deployed app URLs. Enable email confirmation in Authentication → Providers → Email. Configure SMTP for reliable confirmation and password-reset delivery; the default Supabase mail service is rate-limited.
 
