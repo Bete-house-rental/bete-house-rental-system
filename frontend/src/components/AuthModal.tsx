@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
+  Eye,
+  EyeOff,
   Home,
   Lock,
   ShieldAlert,
@@ -57,12 +59,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Common Signup fields
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
 
   // Client fields
   const [phonePrivate, setPhonePrivate] = useState(true);
@@ -119,6 +124,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (!emailCheck.valid) { setError(emailCheck.error || 'Enter a valid email address.'); return; }
     const passwordCheck = evaluatePassword(password);
     if (!passwordCheck.isValid) { setError(passwordCheck.error || 'Choose a stronger password.'); return; }
+    if (!confirmPassword) { setError('Please confirm your password.'); return; }
+    if (password !== confirmPassword) { setError('Passwords do not match.'); return; }
     if (selectedRole === 'broker' && !licenseNumber.trim()) { setError('Broker license number is required.'); return; }
     setSignupStep('security');
   };
@@ -282,14 +289,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     {t(language, 'passwordLabel')}
                   </label>
-                  <input
-                    type="password"
-                    required
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-teal-500 focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showLoginPassword ? 'text' : 'password'}
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 pr-11 text-sm focus:border-teal-500 focus:outline-none"
+                    />
+                    <button type="button" onClick={() => setShowLoginPassword((visible) => !visible)} aria-label={showLoginPassword ? 'Hide password' : 'Show password'} aria-pressed={showLoginPassword} className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-teal-700">
+                      {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="submit"
@@ -484,16 +496,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
                     {t(language, 'passwordLabel')}
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={8}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Min 8 characters"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-teal-500 focus:outline-none"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showSignupPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Min 8 characters"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm focus:border-teal-500 focus:outline-none"
+                    />
+                    <button type="button" onClick={() => setShowSignupPassword((visible) => !visible)} aria-label={showSignupPassword ? 'Hide password' : 'Show password'} aria-pressed={showSignupPassword} className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-teal-700">
+                      {showSignupPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                   <PasswordRequirements password={password} />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">Confirm password</label>
+                  <div className="relative">
+                    <input
+                      type={showSignupPassword ? 'text' : 'password'}
+                      required
+                      minLength={8}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your password"
+                      autoComplete="new-password"
+                      className="w-full rounded-xl border border-slate-200 px-3 py-2 pr-11 text-sm focus:border-teal-500 focus:outline-none"
+                    />
+                    <button type="button" onClick={() => setShowSignupPassword((visible) => !visible)} aria-label={showSignupPassword ? 'Hide passwords' : 'Show passwords'} aria-pressed={showSignupPassword} className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-teal-700">
+                      {showSignupPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {confirmPassword && <p className={'mt-1 text-[11px] font-medium ' + (password === confirmPassword ? 'text-emerald-700' : 'text-rose-600')}>{password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}</p>}
+                </div>
                 </div>
               </div>
 
