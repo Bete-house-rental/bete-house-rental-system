@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             }`}
           >
             <Building2 className="h-4 w-4" />
-            {currentUser?.role === 'client' ? 'Find a home' : activeRole === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
+            {activeRole === 'client' ? 'Find a home' : activeRole === 'owner' ? 'Explore homes' : activeRole === 'broker' ? 'Property market' : t(language, 'navBrowse')}
           </button>
 
           {currentUser && (
@@ -159,7 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                   className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100"
                   aria-label={activeRole === 'client' ? 'Switch to account workspace' : 'Switch to client mode'}
                 >
-                  {activeRole === 'client' ? 'Owner/Broker Mode' : 'Client Mode'}
+                  {activeRole === 'client' ? (currentUser.role === 'broker' ? 'Broker Mode' : 'Homeowner Mode') : 'Client Mode'}
                 </button>
               )}
 
