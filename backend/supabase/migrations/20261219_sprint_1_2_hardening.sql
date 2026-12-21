@@ -16,9 +16,10 @@ create policy "houses: verified broker or owner can insert"
     and exists (
       select 1 from profiles p
       where p.id = (select auth.uid())
+        and p.role = 'owner'
         and (
-          p.role = 'owner'
-          or (p.role = 'broker' and p.is_licensed_verified = true)
+          p.owner_type = 'landlord'
+          or (p.owner_type = 'broker' and p.is_licensed_verified = true)
         )
     )
   );
