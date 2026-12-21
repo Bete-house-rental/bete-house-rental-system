@@ -63,7 +63,7 @@ Deno.serve(async (req: Request) => {
       return json({ok:true});
     }
     if (body.action === 'recover') {
-      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\\s+/i,'').trim();
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i,'').trim();
       if (!token) return json({ok:false,error:'Sign in before recovering security questions.'},401);
       const { data:{user}, error:userError } = await admin.auth.getUser(token);
       if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
