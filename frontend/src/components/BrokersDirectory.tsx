@@ -14,7 +14,7 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
   onOpenAuth,
   onOpenMessages,
 }) => {
-  const { language, users, houses, currentUser } = useApp();
+  const { language, users, houses, currentUser, dataLoading, dataError } = useApp();
   const brokers = users.filter((u) => u.role === 'broker');
 
   return (
@@ -47,6 +47,23 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
         </button>
       </div>
 
+      {dataError && (
+        <div role="alert" className="mb-4 rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+          {language === 'am' ? 'የደላላ መረጃ መጫን አልተቻለም።' : 'Broker information could not be loaded: ' + dataError}
+        </div>
+      )}
+
+      {dataLoading ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm font-semibold text-slate-600">
+          {language === 'am' ? 'ደላላዎችን በመጫን ላይ...' : 'Loading broker directory…'}
+        </div>
+      ) : brokers.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
+          <ShieldCheck className="mx-auto h-8 w-8 text-teal-600" />
+          <h3 className="mt-3 text-base font-bold text-slate-900">{language === 'am' ? 'ደላላ አልተገኘም' : 'No broker profiles found'}</h3>
+          <p className="mt-1 text-sm text-slate-600">{language === 'am' ? 'የደላላ መለያዎች ሲገኙ እዚህ ይታያሉ።' : 'Broker accounts will appear here once their public profiles are available.'}</p>
+        </div>
+      ) : (
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {brokers.map((broker) => {
           const listingCount = houses.filter((h) => h.postedById === broker.id).length;
@@ -133,6 +150,7 @@ export const BrokersDirectory: React.FC<BrokersDirectoryProps> = ({
           );
         })}
       </div>
+      )}
     </section>
   );
 };
