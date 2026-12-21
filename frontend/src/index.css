@@ -416,3 +416,46 @@
 :root[data-theme='dark'] .bete-homepage [class*='border-white'] {
   border-color: var(--border) !important;
 }
+
+
+/* Dark-mode hover text: keep interactive labels readable after hover utilities apply. */
+:root[data-theme='dark'] [class*='hover:text-slate-']:hover,
+:root[data-theme='dark'] [class*='hover:text-gray-']:hover,
+:root[data-theme='dark'] [class*='hover:text-neutral-']:hover,
+:root[data-theme='dark'] [class*='hover:text-stone-']:hover,
+:root[data-theme='dark'] [class*='focus:text-slate-']:focus,
+:root[data-theme='dark'] [class*='focus:text-gray-']:focus {
+  color: var(--text) !important;
+}
+
+:root[data-theme='dark'] [class*='hover:text-teal-']:hover,
+:root[data-theme='dark'] [class*='hover:text-emerald-']:hover,
+:root[data-theme='dark'] [class*='hover:text-green-']:hover {
+  color: #b9e5c4 !important;
+}
+
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-slate-'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-gray-'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-neutral-'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-stone-'] {
+  color: var(--text) !important;
+}
+
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-teal-'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-emerald-'],
+:root[data-theme='dark'] .group:hover [class*='group-hover:text-green-'] {
+  color: #b9e5c4 !important;
+}
+
+:root[data-theme='dark'] [class*='hover:bg-slate-']:hover,
+:root[data-theme='dark'] [class*='hover:bg-gray-']:hover,
+:root[data-theme='dark'] [class*='hover:bg-neutral-']:hover,
+:root[data-theme='dark'] [class*='hover:bg-stone-']:hover {
+  background-color: var(--surface-hover) !important;
+}
+
+:root[data-theme='dark'] [class*='hover:border-slate-']:hover,
+:root[data-theme='dark'] [class*='hover:border-gray-']:hover,
+:root[data-theme='dark'] [class*='hover:border-teal-']:hover {
+  border-color: #668b70 !important;
+}
