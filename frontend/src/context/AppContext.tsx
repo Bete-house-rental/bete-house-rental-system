@@ -226,35 +226,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     void restore();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
-      Promise.resolve().then(async () => {
-        if (!active) return;
-        if (!session?.user) {
-          setCurrentUser(null);
-          try {
-            const workspace = await loadWorkspace(null);
-            if (active) applyWorkspace(workspace);
-          } catch (error) {
-            if (active) setDataError(errorMessage(error));
-          }
-          return;
-        }
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setPasswordRecovery(true);
+        return;
+      }
 
-        try {
-          const profile = await restoreSession();
-          if (!active) return;
-          setCurrentUser(profile);
-          const workspace = await loadWorkspace(profile?.id);
-          if (active) applyWorkspace(workspace);
-        } catch (error) {
-          if (active) setDataError(errorMessage(error));
-        } finally {
-          if (active) {
-            setAuthLoading(false);
-            setDataLoading(false);
-          }
-        }
+      // Initial restoration is handled once by the restore() call above.
+      // Explicit sign-in/sign-up handlers set the profile themselves. Running
+      // restoreSession again on SIGNED_IN can race the security-question
+      // finalization in signIn(), causing duplicate auth updates and revoked
+      // refresh tokens.
+      if (event !== 'SIGNED_OUT') return;
+
+      setCurrentUser(null);
+      void loadWorkspace(null).then((workspace) => {
+        if (active) applyWorkspace(workspace);
+      }).catch((error) => {
+        if (active) setDataError(errorMessage(error));
       });
     });
 
