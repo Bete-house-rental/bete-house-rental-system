@@ -38,7 +38,7 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === 'stage') {
       const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
-      if (!/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email)) return json({ok:false,error:'Enter a valid email address.'},400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ok:false,error:'Enter a valid email address.'},400);
       if (!Array.isArray(body.items) || body.items.length !== 3) return json({ok:false,error:'Choose exactly three security questions.'},400);
       const seen = new Set<string>();
       const registrationNonce = typeof body.registrationNonce === 'string' ? body.registrationNonce : '';
