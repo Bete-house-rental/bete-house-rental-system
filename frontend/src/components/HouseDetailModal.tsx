@@ -222,7 +222,9 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
 
                 {poster && (
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
-                    {poster.phonePrivate ? (
+                    {activeRole !== 'client' ? (
+                      <span>Switch to Client Mode to view rental contact details.</span>
+                    ) : poster.phonePrivate ? (
                       <>
                         <Lock className="h-3.5 w-3.5 text-slate-400" />
                         <span>{t(language, 'phonePrivateNote')}</span>
