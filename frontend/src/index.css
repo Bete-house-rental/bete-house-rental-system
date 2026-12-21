@@ -295,3 +295,78 @@
 :root[data-theme='dark'] [class~='bg-white/70'] {
   background-color: rgb(32 42 35 / 94%) !important;
 }
+
+
+/* App-wide dark-mode text and tinted-surface coverage for every palette used by screens. */
+:root[data-theme='dark'] .text-teal-900,
+:root[data-theme='dark'] .text-teal-800,
+:root[data-theme='dark'] .text-emerald-800,
+:root[data-theme='dark'] .text-amber-800,
+:root[data-theme='dark'] .text-rose-800 {
+  color: #c4e5cd !important;
+}
+
+:root[data-theme='dark'] .text-teal-100,
+:root[data-theme='dark'] .text-teal-200 {
+  color: #d7eee0 !important;
+}
+
+:root[data-theme='dark'] .text-slate-300,
+:root[data-theme='dark'] .text-slate-400,
+:root[data-theme='dark'] .text-slate-500,
+:root[data-theme='dark'] .text-slate-600,
+:root[data-theme='dark'] .text-slate-700,
+:root[data-theme='dark'] .text-slate-800,
+:root[data-theme='dark'] .text-slate-900,
+:root[data-theme='dark'] .text-slate-950 {
+  color: var(--text) !important;
+}
+
+:root[data-theme='dark'] [class~='bg-teal-100'],
+:root[data-theme='dark'] [class~='bg-teal-100/70'],
+:root[data-theme='dark'] [class~='bg-emerald-50'],
+:root[data-theme='dark'] [class~='bg-emerald-100'],
+:root[data-theme='dark'] [class~='bg-amber-50'],
+:root[data-theme='dark'] [class~='bg-amber-100'],
+:root[data-theme='dark'] [class~='bg-rose-50'],
+:root[data-theme='dark'] [class~='bg-rose-100'] {
+  background-color: var(--surface-muted) !important;
+}
+
+:root[data-theme='dark'] [class~='bg-slate-50/40'],
+:root[data-theme='dark'] [class~='bg-slate-50/50'],
+:root[data-theme='dark'] [class~='bg-slate-50/60'],
+:root[data-theme='dark'] [class~='bg-slate-50/70'],
+:root[data-theme='dark'] [class~='bg-teal-50/40'],
+:root[data-theme='dark'] [class~='bg-teal-50/50'],
+:root[data-theme='dark'] [class~='bg-teal-50/60'],
+:root[data-theme='dark'] [class~='bg-teal-50/70'],
+:root[data-theme='dark'] [class~='bg-amber-50/40'],
+:root[data-theme='dark'] [class~='bg-amber-50/70'] {
+  background-color: rgb(41 54 46 / 88%) !important;
+}
+
+:root[data-theme='dark'] .text-emerald-600,
+:root[data-theme='dark'] .text-emerald-700 {
+  color: #9de3b0 !important;
+}
+:root[data-theme='dark'] .text-amber-500,
+:root[data-theme='dark'] .text-amber-600,
+:root[data-theme='dark'] .text-amber-700 {
+  color: #f6d28c !important;
+}
+:root[data-theme='dark'] .text-rose-500,
+:root[data-theme='dark'] .text-rose-600,
+:root[data-theme='dark'] .text-rose-700 {
+  color: #ffaaaa !important;
+}
+
+/* Keep dark text from surviving on the darkened status surfaces. */
+:root[data-theme='dark'] [class~='bg-emerald-50'] .text-emerald-700,
+:root[data-theme='dark'] [class~='bg-emerald-100'] .text-emerald-700,
+:root[data-theme='dark'] [class~='bg-amber-50'] .text-amber-700,
+:root[data-theme='dark'] [class~='bg-amber-100'] .text-amber-700,
+:root[data-theme='dark'] [class~='bg-rose-50'] .text-rose-700,
+:root[data-theme='dark'] [class~='bg-rose-100'] .text-rose-700 {
+  color: var(--text) !important;
+}
