@@ -62,6 +62,32 @@ Deno.serve(async (req: Request) => {
       if (error) return json({ok:false,error:'Could not stage security questions.'},500);
       return json({ok:true});
     }
+    if (body.action === 'recover') {
+      const token = (req.headers.get('Authorization') || '').replace(/^Bearer\\s+/i,'').trim();
+      if (!token) return json({ok:false,error:'Sign in before recovering security questions.'},401);
+      const { data:{user}, error:userError } = await admin.auth.getUser(token);
+      if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
+      if (user.user_metadata?.security_questions_required !== true) return json({ok:false,error:'This account does not require security-question recovery.'},403);
+      if (!Array.isArray(body.items) || body.items.length !== 3) return json({ok:false,error:'Choose exactly three security questions.'},400);
+      const seen = new Set<string>();
+      const rows: {user_id:string;question_id:string;answer_hash:string}[] = [];
+      for (const raw of body.items) {
+        if (!raw || typeof raw !== 'object') return json({ok:false,error:'Invalid security question.'},400);
+        const item = raw as Record<string,unknown>;
+        const id = typeof item.questionId === 'string' ? item.questionId : '';
+        const answer = normalizeAnswer(item.answer);
+        if (!allowedQuestions.has(id) || seen.has(id) || answer.length < 2 || answer.length > 200) return json({ok:false,error:'Use three different valid questions and answers between 2 and 200 characters.'},400);
+        seen.add(id);
+        rows.push({user_id:user.id,question_id:id,answer_hash:await hashAnswer(answer)});
+      }
+      const { error: deleteError } = await admin.from('user_security_questions').delete().eq('user_id',user.id);
+      if (deleteError) return json({ok:false,error:'Could not reset the incomplete security setup.'},500);
+      const { error: insertError } = await admin.from('user_security_questions').insert(rows);
+      if (insertError) return json({ok:false,error:'Could not save the new security questions.'},500);
+      const { error: pendingDeleteError } = await admin.from('pending_security_question_setups').delete().eq('email_hash',await sha256(user.email.trim().toLowerCase()));
+      if (pendingDeleteError) return json({ok:false,error:'Questions were saved, but temporary setup data could not be cleared.'},500);
+      return json({ok:true});
+    }
     if (body.action === 'finalize') {
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i,'').trim();
       if (!token) return json({ok:false,error:'Sign in after confirming your email to finish setup.'},401);
