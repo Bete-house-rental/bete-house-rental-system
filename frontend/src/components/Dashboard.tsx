@@ -111,20 +111,74 @@ export const Dashboard: React.FC<DashboardProps> = ({
     ? 'Manage your property, respond to prospective tenants, and build trusted connections with verified brokers.'
     : 'Manage your property portfolio, review owner enquiries, and stay on top of your client relationships.';
 
+  const rolePresentation = currentUser.role === 'client'
+    ? {
+        eyebrow: 'YOUR RENTAL JOURNEY',
+        title: 'Find your next place to call home.',
+        description: 'Discover homes, save the ones you love, and keep every viewing request and conversation in one place.',
+        actionLabel: 'Explore available homes',
+        action: onBrowse,
+        Icon: Home,
+        background: 'from-sky-950 via-teal-900 to-emerald-900',
+        accent: 'border-sky-200/20 bg-sky-300/10',
+      }
+    : currentUser.role === 'owner'
+    ? {
+        eyebrow: 'LANDLORD PROPERTY DESK',
+        title: 'Your property. Your decisions.',
+        description: 'Publish and manage your listing, review tenant enquiries, and connect with a verified broker when you need support.',
+        actionLabel: myListings.length >= 1 ? 'Find a verified broker' : 'Post your property',
+        action: myListings.length >= 1 ? onOpenMatcher : onOpenPostHouse,
+        Icon: Building2,
+        background: 'from-emerald-950 via-teal-900 to-slate-900',
+        accent: 'border-emerald-200/20 bg-emerald-300/10',
+      }
+    : {
+        eyebrow: 'BROKERAGE WORKSPACE',
+        title: 'Build trust. Manage every connection.',
+        description: 'Review representation requests, coordinate with property owners, and manage eligible listings from one professional workspace.',
+        actionLabel: currentUser.isLicensedVerified ? 'Create a property listing' : 'Browse the property market',
+        action: currentUser.isLicensedVerified ? onOpenPostHouse : onBrowse,
+        Icon: ShieldCheck,
+        background: 'from-slate-950 via-indigo-950 to-teal-900',
+        accent: 'border-indigo-200/20 bg-indigo-300/10',
+      };
+
+  const RoleIcon = rolePresentation.Icon;
+
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 space-y-6">
+    <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
       {actionError && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700">{actionError}</div>}
 
-      <section aria-label="Dashboard overview" className="space-y-4">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-teal-700">
-            {currentUser.role === 'client' ? 'Your rental space' : currentUser.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
-          </p>
-          <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900">
-            {language === 'am' ? 'እንኳን ደህና መጡ' : 'Welcome back'}, {currentUser.name.split(' ')[0]}
-          </h2>
-          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-slate-600">{dashboardIntro}</p>
+      <section aria-label="Role-specific dashboard overview" className="space-y-4">
+        <div className={`relative overflow-hidden rounded-3xl bg-gradient-to-br ${rolePresentation.background} p-6 text-white shadow-lg sm:p-8`}>
+          <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full border border-white/10" />
+          <div className="pointer-events-none absolute -right-2 -top-6 h-36 w-36 rounded-full border border-white/10" />
+          <div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <div className={`mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] font-bold tracking-[0.16em] text-white ${rolePresentation.accent}`}>
+                <RoleIcon className="h-4 w-4" />
+                {rolePresentation.eyebrow}
+              </div>
+              <h2 className="max-w-xl text-2xl font-extrabold tracking-tight sm:text-3xl">
+                {rolePresentation.title}
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75">{rolePresentation.description}</p>
+              <p className="mt-5 text-xs font-semibold text-white/60">
+                {language === 'am' ? 'እንኳን ደህና መጡ' : 'Welcome back'}, {currentUser.name.split(' ')[0]}
+              </p>
+            </div>
+            <button
+              onClick={rolePresentation.action}
+              disabled={currentUser.role === 'broker' && !currentUser.isLicensedVerified && rolePresentation.actionLabel === 'Create a property listing'}
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-slate-100"
+            >
+              {rolePresentation.actionLabel}
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
+
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {dashboardSummary.map((item) => (
             <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
