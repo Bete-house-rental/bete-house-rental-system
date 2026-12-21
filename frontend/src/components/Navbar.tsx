@@ -32,9 +32,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const roleBadgeLabel =
-    activeRole === 'client'
+    currentUser?.role === 'client'
       ? t(language, 'roleBadgeClient')
-      : activeRole === 'broker'
+      : currentUser?.role === 'broker'
       ? t(language, 'roleBadgeBroker')
       : t(language, 'roleBadgeOwner');
 
@@ -75,7 +75,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             }`}
           >
             <Building2 className="h-4 w-4" />
-            {activeRole === 'client' ? 'Find a home' : activeRole === 'owner' ? 'Explore homes' : activeRole === 'broker' ? 'Property market' : t(language, 'navBrowse')}
+            {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
           </button>
 
           {currentUser && (
@@ -103,7 +103,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 }`}
               >
                 <LayoutDashboard className="h-4 w-4" />
-                {activeRole === 'client' ? 'My rental journey' : activeRole === 'owner' ? 'Property workspace' : 'Broker workspace'}
+                {currentUser?.role === 'client' ? 'My rental journey' : currentUser?.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
               </button>
 
               <button
@@ -145,24 +145,6 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
 
           {currentUser ? (
             <>
-              {(currentUser.role === 'owner' || currentUser.role === 'broker') && (
-                <button
-                  onClick={() => {
-                    if (activeRole === 'client') {
-                      switchToAccountMode();
-                      onNavigate('dashboard');
-                    } else {
-                      switchToClientMode();
-                      onNavigate('browse');
-                    }
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition hover:bg-teal-100"
-                  aria-label={activeRole === 'client' ? 'Switch to account workspace' : 'Switch to client mode'}
-                >
-                  {activeRole === 'client' ? (currentUser.role === 'broker' ? 'Broker Mode' : 'Homeowner Mode') : 'Client Mode'}
-                </button>
-              )}
-
               {/* Notifications Bell */}
               <div className="relative">
                 <button
@@ -277,7 +259,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
             activeView === 'browse' ? 'bg-teal-600 text-white' : 'text-slate-600'
           }`}
         >
-          {activeRole === 'client' ? 'Find a home' : activeRole === 'owner' ? 'Explore homes' : activeRole === 'broker' ? 'Property market' : t(language, 'navBrowse')}
+          {currentUser?.role === 'client' ? 'Find a home' : currentUser?.role === 'owner' ? 'Explore homes' : currentUser?.role === 'broker' ? 'Property market' : t(language, 'navBrowse')}
         </button>
         {currentUser && (
           <button
@@ -297,7 +279,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 activeView === 'dashboard' ? 'bg-teal-600 text-white' : 'text-slate-600'
               }`}
             >
-              {activeRole === 'client' ? 'My rental journey' : activeRole === 'owner' ? 'Property workspace' : 'Broker workspace'}
+              {currentUser?.role === 'client' ? 'My rental journey' : currentUser?.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
             </button>
             <button
               onClick={() => onNavigate('messages')}
