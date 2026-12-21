@@ -118,7 +118,7 @@ async function clearIncompleteAuthSession(): Promise<void> {
 const SECURITY_SETUP_URL = String(import.meta.env.VITE_SUPABASE_URL || '') + '/functions/v1/security-question-setup';
 async function callSecuritySetup(action: 'stage' | 'finalize', payload: Record<string, unknown>, accessToken?: string): Promise<{ok:boolean;error?:string}> {
   try {
-    const response = await fetch(SECURITY_SETUP_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''), Authorization: 'Bearer ' + (accessToken || String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || '')) }, body: JSON.stringify({ action, ...payload }) });
+    const response = await fetch(SECURITY_SETUP_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: String(import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY || ''), ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}) }, body: JSON.stringify({ action, ...payload }) });
     const result = await response.json().catch(() => ({}));
     return response.ok && result.ok ? { ok: true } : { ok: false, error: result.error || 'Security-question setup failed.' };
   } catch { return { ok: false, error: 'Could not reach the security-question setup service. Please try again.' }; }
