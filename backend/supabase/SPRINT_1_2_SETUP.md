@@ -13,10 +13,9 @@ For the existing project, run only these additive/hardening migrations in order:
 3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (grants anonymous users only the preview columns and hides public broker/owner profiles).
 4. `backend/supabase/migrations/20261221_arons_security_hardening.sql` (locks trigger-only notification functions out of the API and ensures the preview view runs with caller permissions).
 
-### Brand-new Supabase project
+### Other Supabase projects
 
-1. `backend/supabase/schema.sql`.
-2. The three migrations above, in the same order.
+These compatibility migrations target Aron's existing `owner_type` schema. Do not apply them to a fresh project created from the generic `schema.sql`; that baseline still uses a separate `broker` role and must be aligned to the `owner_type` model first. This guide covers the existing Aron project only.
 
 Then configure Authentication → URL Configuration with the local and deployed app URLs. Enable email confirmation in Authentication → Providers → Email. Configure SMTP for reliable confirmation and password-reset delivery; the default Supabase mail service is rate-limited.
 
