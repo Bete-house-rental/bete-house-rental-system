@@ -202,6 +202,14 @@ create trigger broker_requests_notify_owner
 after update of status on broker_match_requests for each row
 execute function notify_broker_request_response();
 
+-- These functions are trigger entry points, not API RPCs. Trigger execution does not
+-- require callers to have EXECUTE permission, so keep them off the exposed API surface.
+revoke execute on function notify_house_watchers() from public, anon, authenticated;
+revoke execute on function notify_message_recipient() from public, anon, authenticated;
+revoke execute on function notify_rental_request_recipient() from public, anon, authenticated;
+revoke execute on function notify_broker_request_created() from public, anon, authenticated;
+revoke execute on function notify_broker_request_response() from public, anon, authenticated;
+
 -- Realtime updates for inbox, notifications and listing changes.
 do $$
 begin
