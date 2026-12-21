@@ -299,7 +299,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     if (result.data) {
       setCurrentUser(result.data);
-      setClientMode(false);
       try {
         applyWorkspace(await loadWorkspace(result.data.id));
       } catch (error) {
@@ -316,7 +315,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
     setCurrentUser(null);
-    setClientMode(false);
     setRentalRequests([]);
     setBrokerRequests([]);
     setMessages([]);
