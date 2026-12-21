@@ -36,7 +36,6 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   const {
     language,
     currentUser,
-    activeRole,
     getUserById,
     followedHouseIds,
     toggleFollowHouse,
@@ -222,9 +221,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
 
                 {poster && (
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
-                    {activeRole !== 'client' ? (
-                      <span>Switch to Client Mode to view rental contact details.</span>
-                    ) : poster.phonePrivate ? (
+                    {poster.phonePrivate ? (
                       <>
                         <Lock className="h-3.5 w-3.5 text-slate-400" />
                         <span>{t(language, 'phonePrivateNote')}</span>
@@ -304,15 +301,6 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                 </button>
               </div>
             ) : currentUser.id === house.postedById ? (
-              <p className="mt-2 text-xs font-semibold text-teal-700">
-                {language === 'am'
-                  ? 'ይህ የእርስዎ ቤት ነው — ሁኔታውን እና ዋጋውን በ "የእኔ ገጽ" ማስተካከል ይችላሉ።'
-                  : 'This is your own listing — manage status and incoming requests in My Workspace.'}
-              </p>
-            ) : activeRole !== 'client' ? (
-              <p className="mt-2 text-xs font-semibold text-slate-700">
-                Switch to Client Mode to send rental requests or start a rental conversation.
-              </p>
               <p className="mt-2 text-xs font-semibold text-teal-700">
                 {language === 'am'
                   ? 'ይህ የእርስዎ ቤት ነው — ሁኔታውን እና ዋጋውን በ "የእኔ ገጽ" ማስተካከል ይችላሉ።'
