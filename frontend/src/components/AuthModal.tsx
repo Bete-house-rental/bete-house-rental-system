@@ -12,6 +12,7 @@ import {
 import { StayDuration, UserRole } from '../types';
 import { useApp } from '../context/AppContext';
 import { SUB_CITIES, SUB_CITY_AM, t } from '../i18n/translations';
+import { PREDEFINED_SECURITY_QUESTIONS, REQUIRED_SECURITY_QUESTIONS, SecurityQuestionDraft, evaluatePassword, validateEmail, validateSecurityQuestionSetup } from '../utils/authValidation';
 
 interface AuthModalProps {
   initialMode: 'login' | 'signup';
@@ -36,6 +37,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
+  const [signupStep, setSignupStep] = useState<'details' | 'security'>('details');
+  const [securityDrafts, setSecurityDrafts] = useState<SecurityQuestionDraft[]>(() => Array.from({ length: REQUIRED_SECURITY_QUESTIONS }, () => ({ questionId: '', answer: '', confirmAnswer: '' })));
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('');
@@ -93,11 +96,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     );
   };
 
+  const handleAdvanceToSecurity = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!selectedRole) return;
+    if (!name.trim() || !phone.trim()) { setError('Full name and phone number are required.'); return; }
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) { setError(emailCheck.error || 'Enter a valid email address.'); return; }
+    const passwordCheck = evaluatePassword(password);
+    if (!passwordCheck.isValid) { setError(passwordCheck.error || 'Choose a stronger password.'); return; }
+    if (selectedRole === 'broker' && !licenseNumber.trim()) { setError('Broker license number is required.'); return; }
+    setSignupStep('security');
+  };
+
   const handleSignupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setSuccessMessage('');
     if (!selectedRole) return;
+    const securityCheck = validateSecurityQuestionSetup(securityDrafts);
+    if (!securityCheck.valid) { setError(securityCheck.error || 'Complete all security questions.'); return; }
     setSubmitting(true);
     try {
       const res = await register({
@@ -120,13 +138,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         bio,
         ownerSubCity,
         ownerRentEstimate: Number(ownerRentEstimate) || 35000,
+        securityQuestions: securityCheck.normalized,
       });
       if (!res.ok) {
         setError(res.error || 'Registration failed');
         return;
       }
       if (res.requiresEmailConfirmation) {
-        setSuccessMessage('Your account has been created. Check your email to confirm it, then sign in.');
+        setSuccessMessage('Your account has been created. Check your email to confirm it. Then sign in to finish security setup before entering Bete.');
         setMode('login');
         setLoginEmail(email);
         return;
@@ -183,6 +202,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               onClick={() => {
                 setMode('signup');
                 setSelectedRole(null);
+                setSignupStep('details');
+                setSecurityDrafts(Array.from({ length: REQUIRED_SECURITY_QUESTIONS }, () => ({ questionId: '', answer: '', confirmAnswer: '' })));
                 setOwnerPickerOpen(false);
                 setError('');
               }}
@@ -379,7 +400,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
           ) : (
             /* Step 2: Role-specific Registration Form */
-            <form onSubmit={handleSignupSubmit} className="space-y-4">
+            <form onSubmit={signupStep === 'details' ? handleAdvanceToSecurity : handleSignupSubmit} className="space-y-4">
+              {signupStep === 'details' ? <>
               <div className="flex items-center justify-between">
                 <button
                   type="button"
@@ -688,13 +710,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {submitting ? 'Creating account…' : t(language, 'createAccount')}
-              </button>
+              <button type="submit" className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700">Continue to security questions</button>
+              </> : <>
+                <button type="button" onClick={() => { setSignupStep('details'); setError(''); }} className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"><ArrowLeft className="h-3.5 w-3.5" /> Back to account details</button>
+                <div><h2 className="mt-3 text-xl font-extrabold text-slate-900">Set up your security questions</h2><p className="mt-1 text-xs text-slate-500">Choose three different questions. Your answers are securely hashed before storage.</p></div>
+                {securityDrafts.map((draft, index) => <div key={index} className="space-y-2 rounded-2xl border border-slate-200 bg-slate-50 p-4"><h3 className="text-xs font-bold text-slate-700">Security question {index + 1}</h3><select required value={draft.questionId} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, questionId: event.target.value } : item))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"><option value="">Choose a question</option>{PREDEFINED_SECURITY_QUESTIONS.map((question) => <option key={question.id} value={question.id} disabled={securityDrafts.some((item, i) => i !== index && item.questionId === question.id)}>{language === 'am' ? question.label_am : question.label_en}</option>)}</select><input required minLength={2} maxLength={200} type="password" autoComplete="off" value={draft.answer} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, answer: event.target.value } : item))} placeholder="Your answer" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/><input required minLength={2} maxLength={200} type="password" autoComplete="off" value={draft.confirmAnswer} onChange={(event) => setSecurityDrafts((items) => items.map((item, i) => i === index ? { ...item, confirmAnswer: event.target.value } : item))} placeholder="Confirm your answer" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"/></div>)}
+                <button type="submit" disabled={submitting} className="w-full rounded-xl bg-teal-600 py-3 text-sm font-bold text-white shadow-xs transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60">{submitting ? 'Creating account…' : 'Complete registration'}</button>
+              </>}
             </form>
           )}
         </div>
