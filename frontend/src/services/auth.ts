@@ -148,7 +148,7 @@ export async function signIn(email: string, password: string): Promise<AuthResul
     if (data.user.user_metadata?.security_questions_required === true) {
       const securitySetup = await callSecuritySetup('finalize', {}, data.session?.access_token);
       if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Complete your security-question setup before continuing.' }; }
-      const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false } });
+      const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
       if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized. Please sign in again.' }; }
     }
     return { ok: true, data: profile };
@@ -174,9 +174,11 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     return { ok: false, error: 'Your password must contain at least 8 characters.' };
   }
 
+  const securitySetupNonce = crypto.randomUUID() + crypto.randomUUID();
   const metadata: Record<string, unknown> = {
     role: input.role,
     security_questions_required: true,
+    security_setup_nonce: securitySetupNonce,
     full_name: name,
     phone,
     phone_private: Boolean(input.phonePrivate),
@@ -210,7 +212,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     });
   }
 
-  const staged = await callSecuritySetup('stage', { email, items: input.securityQuestions });
+  const staged = await callSecuritySetup('stage', { email, registrationNonce: securitySetupNonce, items: input.securityQuestions });
   if (!staged.ok) return { ok: false, error: staged.error || 'Could not save security questions.' };
 
   const { data, error } = await supabase.auth.signUp({
