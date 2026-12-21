@@ -242,7 +242,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     }
     const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
     if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Could not complete security-question setup.' }; }
-    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false } });
+    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
     if (metadataUpdate.error) { await clearIncompleteAuthSession(); return { ok: false, error: 'Security questions were saved, but account setup could not be finalized.' }; }
     return { ok: true, data: profile };
   } catch (profileError) {
