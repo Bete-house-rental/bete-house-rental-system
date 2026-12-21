@@ -28,6 +28,7 @@ interface ProfileRow {
 }
 
 export interface SignUpInput {
+  securityQuestions: { questionId: string; answer: string }[];
   role: UserRole;
   name: string;
   email: string;
@@ -114,6 +115,15 @@ async function clearIncompleteAuthSession(): Promise<void> {
   await supabase.auth.signOut();
 }
 
+const SECURITY_SETUP_URL = String(import.meta.env.VITE_SUPABASE_URL || '') + '/functions/v1/security-question-setup';
+async function callSecuritySetup(action: 'stage' | 'finalize', payload: Record<string, unknown>, accessToken?: string): Promise<{ok:boolean;error?:string}> {
+  try {
+    const response = await fetch(SECURITY_SETUP_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: String(import.meta.env.VITE_SUPABASE_ANON_KEY || ''), Authorization: 'Bearer ' + (accessToken || String(import.meta.env.VITE_SUPABASE_ANON_KEY || '')) }, body: JSON.stringify({ action, ...payload }) });
+    const result = await response.json().catch(() => ({}));
+    return response.ok && result.ok ? { ok: true } : { ok: false, error: result.error || 'Security-question setup failed.' };
+  } catch { return { ok: false, error: 'Could not reach the security-question setup service. Please try again.' }; }
+}
+
 export async function signIn(email: string, password: string): Promise<AuthResult<User>> {
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) {
@@ -135,6 +145,10 @@ export async function signIn(email: string, password: string): Promise<AuthResul
       await clearIncompleteAuthSession();
       return { ok: false, error: 'Your Supabase login succeeded, but Bete could not find your profile. The on_auth_user_created trigger or profile permissions may be missing. Complete the Supabase setup in backend/supabase/SPRINT_1_2_SETUP.md, then try again.' };
     }
+    const securitySetup = await callSecuritySetup('finalize', {}, data.session?.access_token);
+    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Complete your security-question setup before continuing.' }; }
+    const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
+    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return { ok: false, error: securitySetup.error || 'Could not complete security-question setup.' }; }
     return { ok: true, data: profile };
   } catch (profileError) {
     await clearIncompleteAuthSession();
@@ -192,6 +206,9 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
       owner_rent_estimate: input.ownerRentEstimate || 35000,
     });
   }
+
+  const staged = await callSecuritySetup('stage', { email, items: input.securityQuestions });
+  if (!staged.ok) return { ok: false, error: staged.error || 'Could not save security questions.' };
 
   const { data, error } = await supabase.auth.signUp({
     email,
