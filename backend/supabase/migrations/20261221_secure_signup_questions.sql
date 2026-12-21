@@ -1,4 +1,11 @@
 -- Secure, short-lived staging for signup security-question answers.
+create table if not exists public.security_question_catalog (
+  id text primary key,
+  label_en text not null,
+  label_am text not null,
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
+);
 -- Answers are PBKDF2-SHA256 hashes created by the Edge Function; raw answers
 -- are never written to the database or auth metadata.
 create table if not exists public.pending_security_question_setups (
