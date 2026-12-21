@@ -55,7 +55,7 @@ const BeteAppContent: React.FC = () => {
       <main className="flex-1">
         {dataError && (
           <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 sm:px-6">
-            {dataError}. The app code is ready to connect; the Supabase database still needs its setup scripts.
+            {dataError}. Please check the Supabase connection and project configuration.
           </div>
         )}
         {dataLoading && houses.length === 0 && !dataError && (
