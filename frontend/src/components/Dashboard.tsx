@@ -42,7 +42,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const {
     language,
     currentUser,
-    currentUser.role,
     houses,
     users,
     rentalRequests,
