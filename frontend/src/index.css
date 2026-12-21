@@ -165,3 +165,133 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+
+/* Contrast corrections: cover palette utilities that appear in older screens too. */
+:root[data-theme='dark'] {
+  --page: #151c17;
+  --surface: #202a23;
+  --surface-muted: #29362e;
+  --surface-hover: #344238;
+  --text: #f1f5ef;
+  --text-muted: #bdc8bd;
+  --border: #46564a;
+  --accent: #91c5a1;
+  --accent-strong: #b2d9bc;
+  --accent-soft: #2b4032;
+  --accent-text: #b2d9bc;
+}
+
+:root[data-theme='dark'] .text-slate-950,
+:root[data-theme='dark'] .text-slate-400,
+:root[data-theme='dark'] .text-gray-950,
+:root[data-theme='dark'] .text-gray-900,
+:root[data-theme='dark'] .text-gray-800,
+:root[data-theme='dark'] .text-gray-700,
+:root[data-theme='dark'] .text-zinc-900,
+:root[data-theme='dark'] .text-neutral-900,
+:root[data-theme='dark'] .text-stone-900 {
+  color: var(--text) !important;
+}
+
+:root[data-theme='dark'] .text-slate-300,
+:root[data-theme='dark'] .text-slate-400,
+:root[data-theme='dark'] .text-gray-400,
+:root[data-theme='dark'] .text-gray-500,
+:root[data-theme='dark'] .text-zinc-500,
+:root[data-theme='dark'] .text-neutral-500,
+:root[data-theme='dark'] .text-stone-500 {
+  color: var(--text-muted) !important;
+}
+
+:root[data-theme='dark'] .bg-slate-200,
+:root[data-theme='dark'] .bg-slate-300,
+:root[data-theme='dark'] .bg-gray-50,
+:root[data-theme='dark'] .bg-gray-100,
+:root[data-theme='dark'] .bg-zinc-50,
+:root[data-theme='dark'] .bg-zinc-100,
+:root[data-theme='dark'] .bg-neutral-50,
+:root[data-theme='dark'] .bg-neutral-100,
+:root[data-theme='dark'] .bg-stone-50,
+:root[data-theme='dark'] .bg-stone-100 {
+  background-color: var(--surface-muted) !important;
+}
+
+:root[data-theme='dark'] .bg-slate-800,
+:root[data-theme='dark'] .bg-slate-900,
+:root[data-theme='dark'] .bg-gray-800,
+:root[data-theme='dark'] .bg-gray-900,
+:root[data-theme='dark'] .bg-zinc-800,
+:root[data-theme='dark'] .bg-zinc-900 {
+  background-color: #111914 !important;
+  color: #f1f5ef !important;
+}
+
+:root[data-theme='dark'] .border-slate-400,
+:root[data-theme='dark'] .border-slate-500,
+:root[data-theme='dark'] .border-gray-200,
+:root[data-theme='dark'] .border-gray-300,
+:root[data-theme='dark'] .border-zinc-200,
+:root[data-theme='dark'] .border-neutral-200,
+:root[data-theme='dark'] .border-stone-200 {
+  border-color: var(--border) !important;
+}
+
+:root[data-theme='dark'] .text-emerald-600,
+:root[data-theme='dark'] .text-emerald-700,
+:root[data-theme='dark'] .text-green-600,
+:root[data-theme='dark'] .text-green-700 {
+  color: #8fdaa5 !important;
+}
+:root[data-theme='dark'] .text-amber-600,
+:root[data-theme='dark'] .text-amber-700,
+:root[data-theme='dark'] .text-yellow-600,
+:root[data-theme='dark'] .text-yellow-700 {
+  color: #f4cc79 !important;
+}
+:root[data-theme='dark'] .text-rose-600,
+:root[data-theme='dark'] .text-rose-700,
+:root[data-theme='dark'] .text-red-600,
+:root[data-theme='dark'] .text-red-700 {
+  color: #ff9b9b !important;
+}
+:root[data-theme='dark'] .text-blue-600,
+:root[data-theme='dark'] .text-blue-700,
+:root[data-theme='dark'] .text-indigo-600,
+:root[data-theme='dark'] .text-indigo-700,
+:root[data-theme='dark'] .text-purple-600,
+:root[data-theme='dark'] .text-purple-700 {
+  color: #a9c7ff !important;
+}
+
+/* Keep native controls, autofill, and keyboard focus legible in both themes. */
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select {
+  color-scheme: dark;
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border-color: var(--border) !important;
+}
+:root[data-theme='dark'] input:-webkit-autofill,
+:root[data-theme='dark'] textarea:-webkit-autofill,
+:root[data-theme='dark'] select:-webkit-autofill {
+  -webkit-text-fill-color: var(--text);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+}
+:root[data-theme='dark'] button:focus-visible,
+:root[data-theme='dark'] a:focus-visible,
+:root[data-theme='dark'] input:focus-visible,
+:root[data-theme='dark'] textarea:focus-visible,
+:root[data-theme='dark'] select:focus-visible {
+  outline: 2px solid #a4d8b2;
+  outline-offset: 2px;
+}
+
+/* Dark translucent white panels should blend into the dark surface, not stay pale. */
+:root[data-theme='dark'] [class~='bg-white/95'],
+:root[data-theme='dark'] [class~='bg-white/90'],
+:root[data-theme='dark'] [class~='bg-white/80'],
+:root[data-theme='dark'] [class~='bg-white/70'] {
+  background-color: rgb(32 42 35 / 94%) !important;
+}
