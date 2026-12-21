@@ -10,7 +10,8 @@ For the existing project, run only these additive/hardening migrations in order:
 
 1. `backend/supabase/migrations/20261219_sprint_1_2_hardening.sql` (owner-type-aware listing permissions and notification triggers).
 2. `backend/supabase/migrations/20261219_property_image_storage.sql`.
-3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (restricts anonymous access to the approved house-preview fields and hides public broker/owner profiles).
+3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (grants anonymous users only the preview columns and hides public broker/owner profiles).
+4. `backend/supabase/migrations/20261221_arons_security_hardening.sql` (locks trigger-only notification functions out of the API and ensures the preview view runs with caller permissions).
 
 ### Brand-new Supabase project
 
