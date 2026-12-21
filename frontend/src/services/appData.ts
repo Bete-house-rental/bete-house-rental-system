@@ -28,7 +28,7 @@ const mapPublicProfile = (row: Row): User => ({
   id: row.id,
   // Aron stores brokers as role='owner' with owner_type='broker'.
   // Keep the existing frontend role contract by normalizing at the data boundary.
-  role: row.role === 'owner' && row.owner_type === 'broker' ? 'broker' : row.role as UserRole,
+  role: (row.role === 'owner' && row.owner_type === 'broker') || row.role === 'broker' ? 'broker' : row.role as UserRole,
   name: row.full_name || 'Bete member',
   email: row.email || '',
   phone: row.phone || '',
