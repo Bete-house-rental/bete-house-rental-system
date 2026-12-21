@@ -532,7 +532,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {confirmPassword && <p className={'mt-1 text-[11px] font-medium ' + (password === confirmPassword ? 'text-emerald-700' : 'text-rose-600')}>{password === confirmPassword ? 'Passwords match' : 'Passwords do not match'}</p>}
                 </div>
                 </div>
-              </div>
 
               {/* CLIENT SPECIFIC QUESTIONS + PRIVACY */}
               {selectedRole === 'client' && (
