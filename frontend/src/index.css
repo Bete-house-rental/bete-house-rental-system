@@ -370,3 +370,49 @@
 :root[data-theme='dark'] [class~='bg-rose-100'] .text-rose-700 {
   color: var(--text) !important;
 }
+
+
+/* Homepage-specific dark theme: the landing hero and promise panel use hard-coded light surfaces. */
+:root[data-theme='dark'] .bete-homepage {
+  color: var(--text) !important;
+}
+:root[data-theme='dark'] .bete-homepage .bete-home-hero {
+  background: #18231c !important;
+}
+:root[data-theme='dark'] .bete-homepage .bete-home-promise {
+  background: #293b30 !important;
+  border: 1px solid var(--border);
+}
+:root[data-theme='dark'] .bete-homepage [class*='text-slate-'],
+:root[data-theme='dark'] .bete-homepage [class*='text-gray-'] {
+  color: var(--text) !important;
+}
+:root[data-theme='dark'] .bete-homepage .text-slate-500,
+:root[data-theme='dark'] .bete-homepage .text-slate-600,
+:root[data-theme='dark'] .bete-homepage .text-slate-700,
+:root[data-theme='dark'] .bete-homepage .text-gray-500,
+:root[data-theme='dark'] .bete-homepage .text-gray-600 {
+  color: var(--text-muted) !important;
+}
+:root[data-theme='dark'] .bete-homepage [class*='text-teal-'] {
+  color: #b2d9bc !important;
+}
+:root[data-theme='dark'] .bete-homepage [class*='bg-white'],
+:root[data-theme='dark'] .bete-homepage [class*='bg-slate-50'],
+:root[data-theme='dark'] .bete-homepage [class*='bg-slate-100'] {
+  background-color: var(--surface) !important;
+}
+:root[data-theme='dark'] .bete-homepage .bete-home-hero .bg-white,
+:root[data-theme='dark'] .bete-homepage .bete-home-hero [class*='bg-white/'] {
+  background-color: #26342b !important;
+}
+:root[data-theme='dark'] .bete-homepage .text-white,
+:root[data-theme='dark'] .bete-homepage [class~='bg-teal-700'] .text-white,
+:root[data-theme='dark'] .bete-homepage [class~='bg-teal-800'] .text-white {
+  color: #ffffff !important;
+}
+:root[data-theme='dark'] .bete-homepage [class*='border-slate-'],
+:root[data-theme='dark'] .bete-homepage [class*='border-teal-'],
+:root[data-theme='dark'] .bete-homepage [class*='border-white'] {
+  border-color: var(--border) !important;
+}
