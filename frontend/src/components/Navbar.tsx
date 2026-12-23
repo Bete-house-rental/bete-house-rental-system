@@ -25,7 +25,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAuth, theme, onToggleTheme }) => {
-  const { language, toggleLanguage, currentUser, activeRole, switchToClientMode, switchToAccountMode, logout, notifications, markAllNotificationsRead } =
+  const { language, toggleLanguage, currentUser, logout, notifications, markAllNotificationsRead } =
     useApp();
   const [notifOpen, setNotifOpen] = useState(false);
 
