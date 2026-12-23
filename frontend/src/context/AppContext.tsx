@@ -403,6 +403,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: false, error: 'House owners can publish one direct listing. Contact a broker to manage additional properties.' };
     }
 
+    // Sprint 1 US-04 acceptance criteria: validate listing values before upload or insert.
+    const price = Number(payload.priceMonthly);
+    const bedrooms = Number(payload.bedrooms);
+    const bathrooms = Number(payload.bathrooms);
+    const area = Number(payload.areaSqm);
+    if (!payload.title.trim() || !payload.subCity.trim() || !payload.neighborhood.trim() || !payload.description.trim()) {
+      return { ok: false, error: 'Complete the required title, sub-city, neighborhood, and description fields.' };
+    }
+    if (!Number.isInteger(price) || price < 500 || price > 10000000) {
+      return { ok: false, error: 'Monthly rent must be between 500 and 10,000,000 ETB.' };
+    }
+    if (!Number.isInteger(bedrooms) || bedrooms < 0 || bedrooms > 20) {
+      return { ok: false, error: 'Bedrooms must be a whole number between 0 and 20.' };
+    }
+    if (!Number.isInteger(bathrooms) || bathrooms < 1 || bathrooms > 15) {
+      return { ok: false, error: 'Bathrooms must be a whole number between 1 and 15.' };
+    }
+    if (!Number.isInteger(area) || area < 10 || area > 5000) {
+      return { ok: false, error: 'Area must be a whole number between 10 and 5,000 m².' };
+    }
+
     try {
       const images = await uploadListingImages(payload.images, currentUser.id);
       const { data, error } = await supabase.from('houses').insert({
@@ -492,7 +513,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
     if (typeof payload.title === 'string' && !payload.title.trim()) return { ok: false, error: 'A listing title is required.' };
     if (typeof payload.description === 'string' && !payload.description.trim()) return { ok: false, error: 'A listing description is required.' };
-    if (typeof payload.price_monthly === 'number' && (!Number.isFinite(payload.price_monthly) || payload.price_monthly <= 0)) return { ok: false, error: 'Enter a valid monthly rent.' };
+    if (typeof payload.price_monthly === 'number' && (!Number.isInteger(payload.price_monthly) || payload.price_monthly < 500 || payload.price_monthly > 10000000)) return { ok: false, error: 'Monthly rent must be between 500 and 10,000,000 ETB.' };
+    if (typeof payload.bedrooms === 'number' && (!Number.isInteger(payload.bedrooms) || payload.bedrooms < 0 || payload.bedrooms > 20)) return { ok: false, error: 'Bedrooms must be a whole number between 0 and 20.' };
+    if (typeof payload.bathrooms === 'number' && (!Number.isInteger(payload.bathrooms) || payload.bathrooms < 1 || payload.bathrooms > 15)) return { ok: false, error: 'Bathrooms must be a whole number between 1 and 15.' };
+    if (typeof payload.area_sqm === 'number' && (!Number.isInteger(payload.area_sqm) || payload.area_sqm < 10 || payload.area_sqm > 5000)) return { ok: false, error: 'Area must be a whole number between 10 and 5,000 m².' };
     const { data, error } = await supabase.from('houses').update(payload).eq('id', houseId).select('*').single();
     if (error) return { ok: false, error: error.message };
     const updated = mapHouseRow(data);
