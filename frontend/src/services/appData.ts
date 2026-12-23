@@ -54,6 +54,11 @@ const mapPublicHousePreview = (row: Row): PublicHousePreview => ({
   furnished: Boolean(row.furnished),
   stayDurationNote: row.stay_duration_note,
   status: row.status,
+  bedrooms: Number(row.bedrooms || 0),
+  bathrooms: Number(row.bathrooms || 0),
+  areaSqm: Number(row.area_sqm || 0),
+  neighborhood: row.neighborhood || '',
+  updatedAt: row.updated_at || row.created_at,
   createdAt: row.created_at,
 });
 
@@ -137,12 +142,20 @@ const mapNotification = (row: Row): AppNotification => ({
 function applyPreviewFilters(query: any, filters: SearchFilters): any {
   if (filters.query.trim()) query = query.ilike('sub_city', '%' + filters.query.trim() + '%');
   if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
+  if (filters.neighborhood.trim()) query = query.ilike('neighborhood', '%' + filters.neighborhood.trim() + '%');
+  if (filters.neighborhood.trim()) query = query.ilike('neighborhood', '%' + filters.neighborhood.trim() + '%');
   if (filters.furnished !== 'all') query = query.eq('furnished', filters.furnished === 'furnished');
   if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
   if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
   if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) query = query.lte('price_monthly', Number(filters.maxPrice));
+  if (filters.minBedrooms) query = query.gte('bedrooms', Number(filters.minBedrooms));
+  if (filters.maxBedrooms) query = query.lte('bedrooms', Number(filters.maxBedrooms));
+  if (filters.minBathrooms) query = query.gte('bathrooms', Number(filters.minBathrooms));
+  if (filters.maxBathrooms) query = query.lte('bathrooms', Number(filters.maxBathrooms));
+  if (filters.minArea) query = query.gte('area_sqm', Number(filters.minArea));
+  if (filters.maxArea) query = query.lte('area_sqm', Number(filters.maxArea));
   if (filters.duration !== 'all') query = query.eq('stay_duration_note', filters.duration);
-  if (filters.status !== 'all') query = query.eq('status', filters.status);
+  query = filters.status === 'all' ? query.in('status', ['available', 'reserved']) : query.eq('status', filters.status);
   return query;
 }
 
@@ -154,8 +167,10 @@ export async function searchHouseListings(
   if (!authenticated) {
     let query = supabase
       .from('public_house_previews')
-      .select('id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at');
-    query = applyPreviewFilters(query, filters).order('created_at', { ascending: false }).limit(60);
+      .select('id, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, updated_at, created_at');
+    query = applyPreviewFilters(query, filters);
+    query = filters.sortBy === 'price_low' ? query.order('price_monthly', { ascending: true }) : filters.sortBy === 'price_high' ? query.order('price_monthly', { ascending: false }) : query.order('updated_at', { ascending: false });
+    query = query.limit(1000);
     const { data, error } = await query;
     if (error) throw new Error('Could not search public house previews: ' + error.message);
     return ((data || []) as Row[]).map(mapPublicHousePreview);
@@ -175,9 +190,16 @@ export async function searchHouseListings(
   if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
   if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
   if (filters.maxPrice && Number.isFinite(Number(filters.maxPrice))) query = query.lte('price_monthly', Number(filters.maxPrice));
+  if (filters.minBedrooms) query = query.gte('bedrooms', Number(filters.minBedrooms));
+  if (filters.maxBedrooms) query = query.lte('bedrooms', Number(filters.maxBedrooms));
+  if (filters.minBathrooms) query = query.gte('bathrooms', Number(filters.minBathrooms));
+  if (filters.maxBathrooms) query = query.lte('bathrooms', Number(filters.maxBathrooms));
+  if (filters.minArea) query = query.gte('area_sqm', Number(filters.minArea));
+  if (filters.maxArea) query = query.lte('area_sqm', Number(filters.maxArea));
   if (filters.duration !== 'all') query = query.eq('stay_duration_note', filters.duration);
-  if (filters.status !== 'all') query = query.eq('status', filters.status);
-  const { data, error } = await query.order('created_at', { ascending: false }).limit(60);
+  query = filters.status === 'all' ? query.in('status', ['available', 'reserved']) : query.eq('status', filters.status);
+  const ordered = filters.sortBy === 'price_low' ? query.order('price_monthly', { ascending: true }) : filters.sortBy === 'price_high' ? query.order('price_monthly', { ascending: false }) : query.order('updated_at', { ascending: false });
+  const { data, error } = await ordered.limit(1000);
   if (error) throw new Error('Could not search house listings: ' + error.message);
   return ((data || []) as Row[]).map(mapHouse);
 }
