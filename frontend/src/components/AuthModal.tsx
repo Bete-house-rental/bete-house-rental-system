@@ -191,9 +191,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return;
       }
       if (res.requiresEmailConfirmation) {
+        setPendingConfirmationEmail(email.trim().toLowerCase());
         setSuccessMessage('Your account has been created. Check your email to confirm it. Then sign in to finish security setup before entering Bete.');
         setMode('login');
-        setLoginEmail(email);
+        setLoginEmail(email.trim().toLowerCase());
         return;
       }
       onClose();
