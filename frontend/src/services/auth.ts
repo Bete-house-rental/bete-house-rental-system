@@ -263,6 +263,28 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   }
 }
 
+
+export async function resendSignupConfirmation(email: string): Promise<AuthResult> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+    return { ok: false, error: 'Enter a valid email address before requesting another confirmation email.' };
+  }
+
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: normalizedEmail,
+    options: { emailRedirectTo: window.location.origin },
+  });
+
+  if (!error) return { ok: true };
+
+  const message = error.message.toLowerCase();
+  if (message.includes('rate limit') || message.includes('too many requests') || message.includes('over_email_send_rate_limit')) {
+    return { ok: false, error: 'Supabase is temporarily limiting confirmation emails. Wait before trying again; repeated requests will not bypass the limit.' };
+  }
+  return { ok: false, error: explainAuthSetupError(error.message) };
+}
+
 export async function recoverSecurityQuestions(items: { questionId: string; answer: string }[]): Promise<AuthResult> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
