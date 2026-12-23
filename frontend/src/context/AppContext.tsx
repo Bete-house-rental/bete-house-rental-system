@@ -13,7 +13,7 @@ import {
   UserRole,
 } from '../types';
 import { supabase } from '../lib/supabase';
-import { fetchUserProfile, requestPasswordReset as sendResetEmail, restoreSession, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
+import { fetchUserProfile, requestPasswordReset as sendResetEmail, resendSignupConfirmation as resendSignupEmail, restoreSession, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
 import {
   loadWorkspace,
   mapBrokerRequestRow,
@@ -338,6 +338,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const requestPasswordReset = useCallback(async (email: string): Promise<ActionResult> => {
     const result = await sendResetEmail(email);
     if (!result.ok) return { ok: false, error: result.error || 'Could not send the reset email.' };
+    return { ok: true };
+  }, []);
+
+
+  const resendConfirmationEmail = useCallback(async (email: string): Promise<ActionResult> => {
+    const result = await resendSignupEmail(email);
+    if (!result.ok) return { ok: false, error: result.error || 'Could not resend the confirmation email.' };
     return { ok: true };
   }, []);
 
@@ -760,7 +767,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
-    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
+    authLoading, passwordRecovery, requestPasswordReset, resendConfirmationEmail, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
