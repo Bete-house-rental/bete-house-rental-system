@@ -26,12 +26,20 @@ import {
 const DEFAULT_FILTERS: SearchFilters = {
   query: '',
   subCity: 'all',
+  neighborhood: '',
   furnished: 'all',
   guestHouse: 'all',
   minPrice: '',
   maxPrice: '',
+  minBedrooms: '',
+  maxBedrooms: '',
+  minBathrooms: '',
+  maxBathrooms: '',
+  minArea: '',
+  maxArea: '',
   duration: 'all',
-  status: 'available',
+  status: 'all',
+  sortBy: 'recent',
 };
 
 export interface RegisterPayload {
