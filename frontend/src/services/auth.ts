@@ -270,7 +270,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
 
 export async function resendSignupConfirmation(email: string): Promise<AuthResult> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
     return { ok: false, error: 'Enter a valid email address before requesting another confirmation email.' };
   }
 
