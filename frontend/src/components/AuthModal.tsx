@@ -50,7 +50,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // true once the person picked "Owner" and must now choose Landlord or Broker
   const [ownerPickerOpen, setOwnerPickerOpen] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');\n  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
+  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [securityRecoveryMode, setSecurityRecoveryMode] = useState(false);
