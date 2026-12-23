@@ -86,10 +86,10 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
   const updateDraft = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) =>
     setDraftFilters((previous) => ({ ...previous, [key]: value }));
   const formatSubCity = (subCity: string) => language === 'am' ? SUB_CITY_AM[subCity] || subCity : subCity;
-  const previewResults = pageResults as PublicHousePreview[];
-  const fullResults = pageResults as HouseListing[];
   const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
   const pageResults = results.slice((page - 1) * pageSize, page * pageSize);
+  const previewResults = pageResults as PublicHousePreview[];
+  const fullResults = pageResults as HouseListing[];
 
   const quickAreas = ['Bole', 'Kirkos', 'Yeka', 'Arada', 'Lideta'];
   const filterSummary = [
@@ -233,7 +233,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
         </form>
         <div className="flex flex-wrap items-center gap-2 py-4 text-xs">
           <span className="mr-1 font-bold text-slate-500">Popular areas</span>
-          {quickAreas.map((area) => <button key={area} type="button" onClick={() => { const next = { ...filters, query: area, subCity: 'all' }; setDraftFilters(next); setFilters(next); }} className={`rounded-full border px-3 py-1.5 font-semibold transition ${filters.query.toLowerCase() === area.toLowerCase() ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-800'}`}>{area}</button>)}
+          {quickAreas.map((area) => <button key={area} type="button" onClick={() => { const next = { ...filters, query: area, subCity: 'all' }; setDraftFilters(next); setFilters(next); setPage(1); }} className={`rounded-full border px-3 py-1.5 font-semibold transition ${filters.query.toLowerCase() === area.toLowerCase() ? 'border-teal-700 bg-teal-700 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-teal-300 hover:text-teal-800'}`}>{area}</button>)}
           {filterSummary.length > 0 && <span className="ml-auto text-slate-500">{filterSummary.join(' · ')}</span>}
         </div>
       </section>
