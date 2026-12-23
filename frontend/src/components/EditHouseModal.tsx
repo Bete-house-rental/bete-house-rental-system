@@ -82,10 +82,10 @@ export const EditHouseModal: React.FC<EditHouseModalProps> = ({ house, onClose }
           </div>
           <label className="block text-xs font-semibold text-slate-700">Full address<input required value={address} onChange={(event) => setAddress(event.target.value)} className={fieldClass} /></label>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-700">Monthly rent (ETB)<input required type="number" min="1" value={priceMonthly} onChange={(event) => setPriceMonthly(event.target.value)} className={fieldClass} /></label>
-            <label className="text-xs font-semibold text-slate-700">Area (m²)<input required type="number" min="1" value={areaSqm} onChange={(event) => setAreaSqm(event.target.value)} className={fieldClass} /></label>
-            <label className="text-xs font-semibold text-slate-700">Bedrooms<input required type="number" min="0" value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} className={fieldClass} /></label>
-            <label className="text-xs font-semibold text-slate-700">Bathrooms<input required type="number" min="0" value={bathrooms} onChange={(event) => setBathrooms(event.target.value)} className={fieldClass} /></label>
+            <label className="text-xs font-semibold text-slate-700">Monthly rent (ETB)<input required type="number" min="500" max="10000000" step="1" required value={priceMonthly} onChange={(event) => setPriceMonthly(event.target.value)} className={fieldClass} /></label>
+            <label className="text-xs font-semibold text-slate-700">Area (m²)<input required type="number" min="10" max="5000" step="1" required value={areaSqm} onChange={(event) => setAreaSqm(event.target.value)} className={fieldClass} /></label>
+            <label className="text-xs font-semibold text-slate-700">Bedrooms<input required type="number" min="0" max="20" step="1" required value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} className={fieldClass} /></label>
+            <label className="text-xs font-semibold text-slate-700">Bathrooms<input required type="number" min="1" max="15" step="1" required value={bathrooms} onChange={(event) => setBathrooms(event.target.value)} className={fieldClass} /></label>
             <label className="text-xs font-semibold text-slate-700">Minimum stay<select value={stayDurationNote} onChange={(event) => setStayDurationNote(event.target.value as StayDuration)} className={fieldClass}><option value="flexible">Flexible</option><option value="short">Short stay</option><option value="6_months">6 months</option><option value="1_year_plus">1 year or more</option></select></label>
             <label className="text-xs font-semibold text-slate-700">Google Maps link<input type="url" value={googleMapsUrl} onChange={(event) => setGoogleMapsUrl(event.target.value)} className={fieldClass} /></label>
           </div>
