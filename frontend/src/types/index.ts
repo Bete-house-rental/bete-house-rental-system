@@ -45,6 +45,11 @@ export interface PublicHousePreview {
   furnished: boolean;
   stayDurationNote: StayDuration;
   status: ListingStatus;
+  bedrooms: number;
+  bathrooms: number;
+  areaSqm: number;
+  neighborhood: string;
+  updatedAt: string;
   createdAt: string;
 }
 
@@ -140,4 +145,12 @@ export interface SearchFilters {
   maxPrice: string;
   duration: 'all' | StayDuration;
   status: 'all' | ListingStatus;
+  neighborhood: string;
+  minBedrooms: string;
+  maxBedrooms: string;
+  minBathrooms: string;
+  maxBathrooms: string;
+  minArea: string;
+  maxArea: string;
+  sortBy: 'recent' | 'price_low' | 'price_high';
 }
