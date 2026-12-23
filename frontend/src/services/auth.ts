@@ -137,7 +137,11 @@ export async function signIn(email: string, password: string): Promise<AuthResul
   });
 
   if (error || !data.user) {
-    return { ok: false, error: explainAuthSetupError(error?.message || 'Unable to sign in.') };
+    const message = error?.message || 'Unable to sign in.';
+    if (message.toLowerCase().includes('email not confirmed') || message.toLowerCase().includes('email_not_confirmed')) {
+      return { ok: false, error: 'Please confirm your email address before signing in. Use the resend option below if you cannot find the confirmation email.' };
+    }
+    return { ok: false, error: explainAuthSetupError(message) };
   }
 
   try {
