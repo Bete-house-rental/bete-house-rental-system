@@ -141,7 +141,7 @@ const mapNotification = (row: Row): AppNotification => ({
 
 function applyPreviewFilters(query: any, filters: SearchFilters): any {
   if (filters.query.trim()) {
-    const term = filters.query.trim().replace(/[,%()]/g, ' ').replace(/\\s+/g, ' ');
+    const term = filters.query.trim().replace(/[,%()]/g, ' ').replace(/\s+/g, ' ');
     query = query.or('sub_city.ilike.%' + term + '%,neighborhood.ilike.%' + term + '%');
   }
   if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
