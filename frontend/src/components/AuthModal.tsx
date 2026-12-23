@@ -44,13 +44,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onOwnerSignedUp,
   onAuthSuccess,
 }) => {
-  const { language, login, register, requestPasswordReset } = useApp();
+  const { language, login, register, requestPasswordReset, resendConfirmationEmail } = useApp();
   const [mode, setMode] = useState<'login' | 'signup'>(initialMode);
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   // true once the person picked "Owner" and must now choose Landlord or Broker
   const [ownerPickerOpen, setOwnerPickerOpen] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');\n  const [pendingConfirmationEmail, setPendingConfirmationEmail] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
   const [securityRecoveryMode, setSecurityRecoveryMode] = useState(false);
@@ -204,6 +204,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setSubmitting(false);
     }
   };
+
+  const handleResendConfirmation = async () => {
+    setError('');
+    setSuccessMessage('');
+    const targetEmail = pendingConfirmationEmail || loginEmail;
+    setSubmitting(true);
+    try {
+      const result = await resendConfirmationEmail(targetEmail);
+      if (!result.ok) {
+        setError(result.error || 'Could not resend the confirmation email.');
+        return;
+      }
+      setPendingConfirmationEmail(targetEmail.trim().toLowerCase());
+      setSuccessMessage('A new confirmation email has been requested. Check your inbox and spam folder. If Supabase reports a rate limit, wait before requesting another email.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not resend the confirmation email.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handlePasswordResetRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -346,7 +367,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {submitting ? 'Please wait…' : t(language, 'login')}
                 </button>
               </form>
-              <button type="button" onClick={() => { setForgotMode(true); setResetEmail(loginEmail); setError(''); setSuccessMessage(''); }} className="mt-3 text-xs font-semibold text-teal-700 hover:underline">Forgot password?</button>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">\n                <button type="button" onClick={() => { setForgotMode(true); setResetEmail(loginEmail); setError(''); setSuccessMessage(''); }} className="text-xs font-semibold text-teal-700 hover:underline">Forgot password?</button>\n                {pendingConfirmationEmail && <button type="button" disabled={submitting} onClick={() => void handleResendConfirmation()} className="text-xs font-semibold text-teal-700 hover:underline disabled:opacity-50">{submitting ? 'Requesting…' : 'Resend confirmation email'}</button>}\n              </div>
 
               <p className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
                 Demo accounts are disabled. Create an account or sign in with your own credentials.
