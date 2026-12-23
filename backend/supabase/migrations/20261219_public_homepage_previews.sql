@@ -16,13 +16,13 @@ create policy "houses: authenticated users can view full listings"
   using (true);
 
 revoke all on table public.houses from anon, public;
-grant select (id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at)
+grant select (id, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, updated_at, created_at)
   on table public.houses to anon;
 grant select on table public.houses to authenticated;
 
 -- This owner-rights view deliberately exposes only the public preview fields.
 -- It does not include title, description, address, map coordinates, poster IDs,
--- owner IDs, contact details, bedroom/bathroom counts, or broker information.
+-- owner IDs, contact details, or broker information.
 create or replace view public.public_house_previews
 with (security_barrier = true, security_invoker = true)
 as
@@ -30,11 +30,16 @@ select
   h.id,
   h.images,
   h.sub_city,
+  h.neighborhood,
   h.price_monthly,
   h.is_guest_house,
   h.furnished,
+  h.bedrooms,
+  h.bathrooms,
+  h.area_sqm,
   h.stay_duration_note,
   h.status,
+  h.updated_at,
   h.created_at
 from public.houses h;
 
