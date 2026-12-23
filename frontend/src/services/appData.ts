@@ -146,7 +146,6 @@ function applyPreviewFilters(query: any, filters: SearchFilters): any {
   }
   if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
   if (filters.neighborhood.trim()) query = query.ilike('neighborhood', '%' + filters.neighborhood.trim() + '%');
-  if (filters.neighborhood.trim()) query = query.ilike('neighborhood', '%' + filters.neighborhood.trim() + '%');
   if (filters.furnished !== 'all') query = query.eq('furnished', filters.furnished === 'furnished');
   if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
   if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
@@ -189,6 +188,7 @@ export async function searchHouseListings(
     );
   }
   if (filters.subCity !== 'all') query = query.eq('sub_city', filters.subCity);
+  if (filters.neighborhood.trim()) query = query.ilike('neighborhood', '%' + filters.neighborhood.trim() + '%');
   if (filters.furnished !== 'all') query = query.eq('furnished', filters.furnished === 'furnished');
   if (filters.guestHouse !== 'all') query = query.eq('is_guest_house', filters.guestHouse === 'guest_house');
   if (filters.minPrice && Number.isFinite(Number(filters.minPrice))) query = query.gte('price_monthly', Number(filters.minPrice));
