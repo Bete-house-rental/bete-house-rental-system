@@ -112,6 +112,7 @@ interface AppContextValue {
   authLoading: boolean;
   passwordRecovery: boolean;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
+  resendConfirmationEmail: (email: string) => Promise<ActionResult>;
   updatePassword: (password: string) => Promise<ActionResult>;
   dismissPasswordRecovery: () => void;
   dataLoading: boolean;
@@ -742,6 +743,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     authLoading,
     passwordRecovery,
     requestPasswordReset,
+    resendConfirmationEmail,
     updatePassword,
     dismissPasswordRecovery,
     dataLoading,
