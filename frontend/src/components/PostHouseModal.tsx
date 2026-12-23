@@ -293,7 +293,7 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                   <input
                     type="number"
                     required
-                    min={1000}
+                    min={500} max={10000000} step={1}
                     value={priceMonthly}
                     onChange={(e) => setPriceMonthly(e.target.value)}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold"
@@ -323,7 +323,8 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                     </label>
                     <input
                       type="number"
-                      min={1}
+                      min={0} max={20} step={1}
+                      required
                       value={bedrooms}
                       onChange={(e) => setBedrooms(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
@@ -335,7 +336,8 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                     </label>
                     <input
                       type="number"
-                      min={1}
+                      min={1} max={15} step={1}
+                      required
                       value={bathrooms}
                       onChange={(e) => setBathrooms(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
@@ -347,7 +349,8 @@ export const PostHouseModal: React.FC<PostHouseModalProps> = ({ onClose, onOpenM
                     </label>
                     <input
                       type="number"
-                      min={15}
+                      min={10} max={5000} step={1}
+                      required
                       value={areaSqm}
                       onChange={(e) => setAreaSqm(e.target.value)}
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs"
