@@ -10,8 +10,8 @@ import { StatusBadge } from './StatusBadge';
 import { searchHouseListings } from '../services/appData';
 
 const EMPTY_FILTERS: SearchFilters = {
-  query: '', subCity: 'all', furnished: 'all', guestHouse: 'all',
-  minPrice: '', maxPrice: '', duration: 'all', status: 'available',
+  query: '', subCity: 'all', neighborhood: '', furnished: 'all', guestHouse: 'all',
+  minPrice: '', maxPrice: '', minBedrooms: '', maxBedrooms: '', minBathrooms: '', maxBathrooms: '', minArea: '', maxArea: '', duration: 'all', status: 'all', sortBy: 'recent',
 };
 
 interface SearchAndBrowseProps {
@@ -35,6 +35,8 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
   const [results, setResults] = useState<Array<HouseListing | PublicHousePreview>>(publicPreviews);
   const [loading, setLoading] = useState(true);
   const [searchError, setSearchError] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => setDraftFilters(filters), [filters]);
   useEffect(() => {
@@ -62,27 +64,32 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
   }, [filters, currentUser?.id]);
 
   const activeFilterCount = useMemo(() => [
-    filters.subCity !== 'all', filters.furnished !== 'all', filters.guestHouse !== 'all',
-    Boolean(filters.minPrice), Boolean(filters.maxPrice), filters.duration !== 'all',
-    filters.status !== 'available',
+    filters.subCity !== 'all', Boolean(filters.neighborhood), filters.furnished !== 'all', filters.guestHouse !== 'all',
+    Boolean(filters.minPrice), Boolean(filters.maxPrice), Boolean(filters.minBedrooms), Boolean(filters.maxBedrooms),
+    Boolean(filters.minBathrooms), Boolean(filters.maxBathrooms), Boolean(filters.minArea), Boolean(filters.maxArea),
+    filters.duration !== 'all', filters.status !== 'all',
   ].filter(Boolean).length, [filters]);
 
   const applyFilters = (event?: FormEvent) => {
     event?.preventDefault();
     setFilters(draftFilters);
+    setPage(1);
     setShowFilters(false);
   };
   const clearFilters = () => {
     setDraftFilters(EMPTY_FILTERS);
     setFilters(EMPTY_FILTERS);
+    setPage(1);
     resetFilters();
     setShowFilters(false);
   };
   const updateDraft = <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) =>
     setDraftFilters((previous) => ({ ...previous, [key]: value }));
   const formatSubCity = (subCity: string) => language === 'am' ? SUB_CITY_AM[subCity] || subCity : subCity;
-  const previewResults = results as PublicHousePreview[];
-  const fullResults = results as HouseListing[];
+  const previewResults = pageResults as PublicHousePreview[];
+  const fullResults = pageResults as HouseListing[];
+  const totalPages = Math.max(1, Math.ceil(results.length / pageSize));
+  const pageResults = results.slice((page - 1) * pageSize, page * pageSize);
 
   const quickAreas = ['Bole', 'Kirkos', 'Yeka', 'Arada', 'Lideta'];
   const filterSummary = [
@@ -90,8 +97,10 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
     filters.furnished !== 'all' ? filters.furnished : '',
     filters.guestHouse !== 'all' ? (filters.guestHouse === 'guest_house' ? 'Guest house' : 'Residential') : '',
     filters.minPrice || filters.maxPrice ? (filters.minPrice || '0') + '–' + (filters.maxPrice || 'Any') + ' ETB' : '',
+    filters.neighborhood,
     filters.duration !== 'all' ? filters.duration.replace(/_/g, ' ') : '',
-    filters.status !== 'available' ? filters.status : '',
+    filters.status !== 'all' ? filters.status : '',
+    filters.sortBy !== 'recent' ? filters.sortBy.replace(/_/g, ' ') : '',
   ].filter(Boolean);
 
   return (
@@ -178,6 +187,9 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
                     <option value="all">Any sub-city</option>{SUB_CITIES.map((city) => <option key={city} value={city}>{formatSubCity(city)}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold text-slate-600">Neighborhood
+                  <input value={draftFilters.neighborhood} onChange={(e) => updateDraft('neighborhood', e.target.value)} placeholder="e.g. Atlas" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-teal-500" />
+                </label>
                 <label className="text-xs font-semibold text-slate-600">Furnishing
                   <select value={draftFilters.furnished} onChange={(e) => updateDraft('furnished', e.target.value as SearchFilters['furnished'])} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-800 outline-none focus:border-teal-500">
                     <option value="all">Any</option><option value="furnished">Furnished</option><option value="unfurnished">Unfurnished</option>
@@ -194,6 +206,13 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
                 <label className="text-xs font-semibold text-slate-600">Maximum monthly rent (ETB)
                   <input type="number" min="0" value={draftFilters.maxPrice} onChange={(e) => updateDraft('maxPrice', e.target.value)} placeholder="No maximum" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-teal-500" />
                 </label>
+                <label className="text-xs font-semibold text-slate-600">Minimum bedrooms<input type="number" min="0" max="20" value={draftFilters.minBedrooms} onChange={(e) => updateDraft('minBedrooms', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Maximum bedrooms<input type="number" min="0" max="20" value={draftFilters.maxBedrooms} onChange={(e) => updateDraft('maxBedrooms', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Minimum bathrooms<input type="number" min="1" max="15" value={draftFilters.minBathrooms} onChange={(e) => updateDraft('minBathrooms', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Maximum bathrooms<input type="number" min="1" max="15" value={draftFilters.maxBathrooms} onChange={(e) => updateDraft('maxBathrooms', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Minimum area (m²)<input type="number" min="10" max="5000" value={draftFilters.minArea} onChange={(e) => updateDraft('minArea', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Maximum area (m²)<input type="number" min="10" max="5000" value={draftFilters.maxArea} onChange={(e) => updateDraft('maxArea', e.target.value)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" /></label>
+                <label className="text-xs font-semibold text-slate-600">Sort by<select value={draftFilters.sortBy} onChange={(e) => updateDraft('sortBy', e.target.value as SearchFilters['sortBy'])} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm"><option value="recent">Recently updated</option><option value="price_low">Price: low to high</option><option value="price_high">Price: high to low</option></select></label>
                 <label className="text-xs font-semibold text-slate-600">Rental duration
                   <select value={draftFilters.duration} onChange={(e) => updateDraft('duration', e.target.value as SearchFilters['duration'])} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-800 outline-none focus:border-teal-500">
                     <option value="all">Any duration</option><option value="flexible">Flexible</option><option value="short">Short stay</option><option value="6_months">6 months</option><option value="1_year_plus">1 year or more</option>
@@ -201,7 +220,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
                 </label>
                 <label className="text-xs font-semibold text-slate-600">Listing status
                   <select value={draftFilters.status} onChange={(e) => updateDraft('status', e.target.value as SearchFilters['status'])} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-medium text-slate-800 outline-none focus:border-teal-500">
-                    <option value="all">All statuses</option><option value="available">Available</option><option value="reserved">Reserved</option><option value="rented">Rented</option>
+                    <option value="all">Available and reserved</option><option value="available">Available</option><option value="reserved">Reserved</option>
                   </select>
                 </label>
               </div>
@@ -226,7 +245,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
             <h2 id="house-previews" className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">Homes worth exploring</h2>
             <p className="mt-1 text-sm text-slate-500">{currentUser ? 'Open a listing to see its complete details.' : 'Explore photo previews and key rental information. Sign in to unlock full details.'}</p>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600">{loading ? '…' : results.length} listings</div>
+          <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600">{loading ? '…' : results.length} matching listings</div>
         </div>
         {searchError && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">{searchError}</div>}
         {loading ? (
@@ -262,6 +281,14 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
             })}
           </div>
         )}
+        {!loading && results.length > 0 && <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+          <p className="text-sm text-slate-500">Showing {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, results.length)} of {results.length} listings</p>
+          <div className="flex items-center gap-2">
+            <button type="button" disabled={page === 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">Previous</button>
+            <span className="px-2 text-sm font-semibold text-slate-600">Page {page} of {totalPages}</span>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-40">Next</button>
+          </div>
+        </div>}
       </section>
 
       <section className="border-y border-slate-200 bg-white">
