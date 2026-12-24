@@ -17,6 +17,7 @@ For the existing project, run only these additive/hardening migrations in order:
 7. `backend/supabase/migrations/20261224_public_search_preview_fields.sql` (adds the non-sensitive fields required by guest search and excludes rented listings from public previews).
 8. `backend/supabase/migrations/20261224_house_numeric_bounds.sql` (enforces Sprint 1 rent, bedroom, bathroom, and area bounds in PostgreSQL).
 9. `backend/supabase/migrations/20261224_public_profiles_invoker_safe.sql` and `backend/supabase/migrations/20261224_public_profiles_private_rpc.sql` (replace the broad SECURITY DEFINER profile view with an invoker view backed by a narrowly scoped helper in the non-exposed `private` schema).
+10. `backend/supabase/migrations/20261224_profile_phone_required.sql` (enforces a non-blank phone for new profiles and blocks listings from profiles without a usable contact phone).
 
 After applying the migration, deploy `backend/supabase/functions/security-question-setup/index.ts` as the `security-question-setup` Supabase Edge Function. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only as an Edge Function secret. New registrations stage PBKDF2-SHA256 answer hashes before account creation; with email confirmation disabled, Supabase returns an authenticated session immediately and the function associates the hashes with that authenticated user. The app does not allow a newly registered account through the sign-in flow until this security setup completes.
 
