@@ -190,7 +190,7 @@ export async function searchHouseListings(
   if (!authenticated) {
     let query = supabase
       .from('public_house_previews')
-      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, updated_at, created_at');
+      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, owner_is_licensed_verified, updated_at, created_at');
     query = applyPreviewFilters(query, filters);
     query = filters.sortBy === 'price_low' ? query.order('price_monthly', { ascending: true }) : filters.sortBy === 'price_high' ? query.order('price_monthly', { ascending: false }) : query.order('updated_at', { ascending: false });
     query = query.limit(1000);
@@ -232,7 +232,7 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
   if (!userId) {
     const { data, error } = await supabase
       .from('public_house_previews')
-      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, updated_at, created_at')
+      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, owner_is_licensed_verified, updated_at, created_at')
       .order('created_at', { ascending: false });
     if (error) throw new Error('Could not load public house previews: ' + error.message);
     return {
