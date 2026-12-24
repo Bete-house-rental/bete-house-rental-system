@@ -94,18 +94,35 @@ Deno.serve(async (req: Request) => {
       const { data:{user}, error:userError } = await admin.auth.getUser(token);
       if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
       const emailHash = await sha256(user.email.trim().toLowerCase());
-      const registrationNonce = typeof user.user_metadata?.security_setup_nonce === 'string' ? user.user_metadata.security_setup_nonce : '';
-      const nonceHash = registrationNonce ? await sha256(registrationNonce) : '';
-      const { data: pending, error: pendingError } = await admin.from('pending_security_question_setups').select('question_id,answer_hash,registration_nonce_hash').eq('email_hash',emailHash).eq('registration_nonce_hash',nonceHash).gt('expires_at',new Date().toISOString());
-      if (pendingError) return json({ok:false,error:'Could not retrieve your pending security setup.'},500);
-      if (!pending || pending.length !== 3) return json({ok:false,error:'Your security-question setup expired. Please contact support to finish account setup.'},400);
-      const { data: existing, error: existingError } = await admin.from('user_security_questions').select('id').eq('user_id',user.id).limit(1);
+
+      // Finalization must be idempotent. A prior successful finalize deletes
+      // the temporary rows; if the metadata update is interrupted, a later
+      // refresh must recognize the already-saved questions instead of treating
+      // the account as expired and causing the client to discard its session.
+      const { data: existing, error: existingError } = await admin
+        .from('user_security_questions')
+        .select('id')
+        .eq('user_id',user.id)
+        .limit(1);
       if (existingError) return json({ok:false,error:'Could not verify your security setup.'},500);
+
       if (!existing?.length) {
+        const registrationNonce = typeof user.user_metadata?.security_setup_nonce === 'string' ? user.user_metadata.security_setup_nonce : '';
+        const nonceHash = registrationNonce ? await sha256(registrationNonce) : '';
+        const { data: pending, error: pendingError } = await admin
+          .from('pending_security_question_setups')
+          .select('question_id,answer_hash,registration_nonce_hash')
+          .eq('email_hash',emailHash)
+          .eq('registration_nonce_hash',nonceHash)
+          .gt('expires_at',new Date().toISOString());
+        if (pendingError) return json({ok:false,error:'Could not retrieve your pending security setup.'},500);
+        if (!pending || pending.length !== 3) return json({ok:false,error:'Your security-question setup expired. Please contact support to finish account setup.'},400);
+
         const rows = pending.map((item) => ({user_id:user.id,question_id:item.question_id,answer_hash:item.answer_hash}));
         const { error: insertError } = await admin.from('user_security_questions').insert(rows);
         if (insertError) return json({ok:false,error:'Could not complete security-question setup.'},500);
       }
+
       await admin.from('pending_security_question_setups').delete().eq('email_hash',emailHash);
       return json({ok:true});
     }
