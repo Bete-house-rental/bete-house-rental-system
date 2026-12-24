@@ -47,17 +47,27 @@ const mapPublicProfile = (row: Row): User => ({
 
 const mapPublicHousePreview = (row: Row): PublicHousePreview => ({
   id: row.id,
-  images: row.images || [],
+  title: row.title,
+  titleAm: row.title_am || undefined,
+  description: row.description,
+  descriptionAm: row.description_am || undefined,
+  address: row.address,
   subCity: row.sub_city,
+  neighborhood: row.neighborhood || '',
   priceMonthly: Number(row.price_monthly),
-  isGuestHouse: Boolean(row.is_guest_house),
   furnished: Boolean(row.furnished),
-  stayDurationNote: row.stay_duration_note,
-  status: row.status,
+  isGuestHouse: Boolean(row.is_guest_house),
   bedrooms: Number(row.bedrooms || 0),
   bathrooms: Number(row.bathrooms || 0),
   areaSqm: Number(row.area_sqm || 0),
-  neighborhood: row.neighborhood || '',
+  stayDurationNote: row.stay_duration_note,
+  status: row.status,
+  images: row.images || [],
+  mapLat: Number(row.map_lat),
+  mapLng: Number(row.map_lng),
+  googleMapsUrl: row.google_maps_url,
+  ownerName: row.owner_name,
+  ownerRole: row.owner_role,
   updatedAt: row.updated_at || row.created_at,
   createdAt: row.created_at,
 });
@@ -89,6 +99,16 @@ const mapHouse = (row: Row): HouseListing => ({
   updatedAt: row.updated_at,
   createdAt: row.created_at,
 });
+
+export async function fetchHouseListingById(id: string): Promise<HouseListing | null> {
+  const { data, error } = await supabase
+    .from('houses')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw new Error('Could not load house details: ' + error.message);
+  return data ? mapHouse(data as Row) : null;
+}
 
 const mapRentalRequest = (row: Row): RentalRequest => ({
   id: row.id,
@@ -169,7 +189,7 @@ export async function searchHouseListings(
   if (!authenticated) {
     let query = supabase
       .from('public_house_previews')
-      .select('id, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, updated_at, created_at');
+      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, updated_at, created_at');
     query = applyPreviewFilters(query, filters);
     query = filters.sortBy === 'price_low' ? query.order('price_monthly', { ascending: true }) : filters.sortBy === 'price_high' ? query.order('price_monthly', { ascending: false }) : query.order('updated_at', { ascending: false });
     query = query.limit(1000);
@@ -211,7 +231,7 @@ export async function loadWorkspace(userId?: string | null): Promise<WorkspaceDa
   if (!userId) {
     const { data, error } = await supabase
       .from('public_house_previews')
-      .select('id, images, sub_city, price_monthly, is_guest_house, furnished, stay_duration_note, status, created_at')
+      .select('id, title, description, address, images, sub_city, neighborhood, price_monthly, is_guest_house, furnished, bedrooms, bathrooms, area_sqm, stay_duration_note, status, map_lat, map_lng, google_maps_url, posted_by_role, owner_name, owner_role, updated_at, created_at')
       .order('created_at', { ascending: false });
     if (error) throw new Error('Could not load public house previews: ' + error.message);
     return {
