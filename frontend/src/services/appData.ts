@@ -68,6 +68,7 @@ const mapPublicHousePreview = (row: Row): PublicHousePreview => ({
   googleMapsUrl: row.google_maps_url,
   ownerName: row.owner_name,
   ownerRole: row.owner_role,
+  ownerIsLicensedVerified: Boolean(row.owner_is_licensed_verified),
   updatedAt: row.updated_at || row.created_at,
   createdAt: row.created_at,
 });
