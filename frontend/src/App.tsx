@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
-import { HouseListing } from './types';
+import { HouseListing, PublicHousePreview } from './types';
 import { Navbar } from './components/Navbar';
 import { SearchAndBrowse } from './components/SearchAndBrowse';
 import { HouseDetailModal } from './components/HouseDetailModal';
@@ -31,7 +31,7 @@ const BeteAppContent: React.FC = () => {
   const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
     'browse'
   );
-  const [selectedHouse, setSelectedHouse] = useState<HouseListing | null>(null);
+  const [selectedHouse, setSelectedHouse] = useState<HouseListing | PublicHousePreview | null>(null);
   const [authModalMode, setAuthModalMode] = useState<'login' | 'signup' | null>(null);
   const [showMatcher, setShowMatcher] = useState(false);
   const [showPostHouse, setShowPostHouse] = useState(false);
