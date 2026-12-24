@@ -54,7 +54,6 @@ export interface AuthResult<T = void> {
   ok: boolean;
   data?: T;
   error?: string;
-  requiresEmailConfirmation?: boolean;
 }
 
 export function mapProfile(row: ProfileRow): User {
@@ -138,9 +137,6 @@ export async function signIn(email: string, password: string): Promise<AuthResul
 
   if (error || !data.user) {
     const message = error?.message || 'Unable to sign in.';
-    if (message.toLowerCase().includes('email not confirmed') || message.toLowerCase().includes('email_not_confirmed')) {
-      return { ok: false, error: 'Please confirm your email address before signing in. Use the resend option below if you cannot find the confirmation email.' };
-    }
     return { ok: false, error: explainAuthSetupError(message) };
   }
 
@@ -222,7 +218,6 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
     password: input.password,
     options: {
       data: metadata,
-      emailRedirectTo: window.location.origin,
     },
   });
 
@@ -243,10 +238,7 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   }
 
   if (!data.session) {
-    return {
-      ok: true,
-      requiresEmailConfirmation: true,
-    };
+    return { ok: false, error: 'Registration did not create an active session. Email confirmation may still be enabled in Supabase Auth; disable Confirm email for the BETE project, then try again.' };
   }
 
   try {
@@ -267,27 +259,6 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   }
 }
 
-
-export async function resendSignupConfirmation(email: string): Promise<AuthResult> {
-  const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
-    return { ok: false, error: 'Enter a valid email address before requesting another confirmation email.' };
-  }
-
-  const { error } = await supabase.auth.resend({
-    type: 'signup',
-    email: normalizedEmail,
-    options: { emailRedirectTo: window.location.origin },
-  });
-
-  if (!error) return { ok: true };
-
-  const message = error.message.toLowerCase();
-  if (message.includes('rate limit') || message.includes('too many requests') || message.includes('over_email_send_rate_limit')) {
-    return { ok: false, error: 'Supabase is temporarily limiting confirmation emails. Wait before trying again; repeated requests will not bypass the limit.' };
-  }
-  return { ok: false, error: explainAuthSetupError(error.message) };
-}
 
 export async function recoverSecurityQuestions(items: { questionId: string; answer: string }[]): Promise<AuthResult> {
   const { data } = await supabase.auth.getSession();
