@@ -133,6 +133,7 @@ interface AppContextValue {
   sendBrokerMatchRequest: (brokerId: string, houseLocation: string, expectedRent: number, isFurnished: boolean, isGuestHouse: boolean, propertyType: string, notes: string) => Promise<ActionResult>;
   respondToBrokerRequest: (requestId: string, accept: boolean) => Promise<ActionResult>;
   sendMessage: (threadKey: string, receiverId: string, text: string, houseId?: string) => Promise<ActionResult>;
+  markNotificationRead: (notificationId: string) => Promise<ActionResult>;
   markAllNotificationsRead: () => Promise<ActionResult>;
 }
 
@@ -752,6 +753,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   }, [currentUser]);
 
+  const markNotificationRead = useCallback(async (notificationId: string): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const notification = notifications.find((item) => item.id === notificationId);
+    if (!notification || notification.read) return { ok: true };
+    const { error } = await supabase.from('notifications')
+      .update({ is_read: true })
+      .eq('id', notificationId)
+      .eq('user_id', currentUser.id)
+      .eq('is_read', false);
+    if (error) return { ok: false, error: error.message };
+    setNotifications((prev) => prev.map((item) => item.id === notificationId ? { ...item, read: true } : item));
+    return { ok: true };
+  }, [currentUser, notifications]);
+
   const markAllNotificationsRead = useCallback(async (): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in first.' };
     const { error } = await supabase.from('notifications').update({ is_read: true }).eq('user_id', currentUser.id).eq('is_read', false);
@@ -800,6 +815,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sendBrokerMatchRequest,
     respondToBrokerRequest,
     sendMessage,
+    markNotificationRead,
     markAllNotificationsRead,
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
@@ -807,7 +823,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
-    sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
+    sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markNotificationRead, markAllNotificationsRead,
   ]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
