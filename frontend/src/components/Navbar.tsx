@@ -25,7 +25,7 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAuth, theme, onToggleTheme }) => {
-  const { language, toggleLanguage, currentUser, logout, notifications, markAllNotificationsRead } =
+  const { language, toggleLanguage, currentUser, logout, notifications, markNotificationRead, markAllNotificationsRead } =
     useApp();
   const [notifOpen, setNotifOpen] = useState(false);
 
@@ -196,6 +196,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                             <p className="mt-0.5 text-[11px] leading-relaxed">
                               {language === 'am' ? n.bodyAm : n.bodyEn}
                             </p>
+                            {!n.read && (
+                              <button
+                                type="button"
+                                onClick={() => void markNotificationRead(n.id)}
+                                className="mt-2 text-[10px] font-bold text-teal-700 hover:text-teal-900 hover:underline"
+                              >
+                                Mark as read
+                              </button>
+                            )}
                           </div>
                         ))
                       )}
