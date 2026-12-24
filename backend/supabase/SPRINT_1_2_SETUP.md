@@ -14,14 +14,14 @@ For the existing project, run only these additive/hardening migrations in order:
 4. `backend/supabase/migrations/20261221_arons_security_hardening.sql` (locks trigger-only notification functions out of the API and ensures the preview view runs with caller permissions).
 5. `backend/supabase/migrations/20261221_secure_signup_questions.sql` (creates the public question catalog plus private pending and completed answer-hash tables; raw answers are never stored).
 
-After applying the migration, deploy `backend/supabase/functions/security-question-setup/index.ts` as the `security-question-setup` Supabase Edge Function. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only as an Edge Function secret. New registrations stage PBKDF2-SHA256 answer hashes before Supabase email confirmation; after the user confirms and signs in, the function associates the hashes with that authenticated user. The app does not allow a newly registered account through the sign-in flow until this setup completes.
+After applying the migration, deploy `backend/supabase/functions/security-question-setup/index.ts` as the `security-question-setup` Supabase Edge Function. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only as an Edge Function secret. New registrations stage PBKDF2-SHA256 answer hashes before account creation; with email confirmation disabled, Supabase returns an authenticated session immediately and the function associates the hashes with that authenticated user. The app does not allow a newly registered account through the sign-in flow until this security setup completes.
 
 
 ### Other Supabase projects
 
 These compatibility migrations target Aron's existing `owner_type` schema. Do not apply them to a fresh project created from the generic `schema.sql`; that baseline still uses a separate `broker` role and must be aligned to the `owner_type` model first. This guide covers the existing Aron project only.
 
-Then configure Authentication → URL Configuration with the local and deployed app URLs. Enable email confirmation in Authentication → Providers → Email. Configure SMTP for reliable confirmation and password-reset delivery; the default Supabase mail service is rate-limited.
+Then configure Authentication → URL Configuration with the local and deployed app URLs. **Disable Confirm email** in Authentication → Providers → Email. Email verification is explicitly out of scope: do not configure confirmation SMTP, confirmation links, or resend-confirmation flows. Password-reset email remains a separate optional account-recovery feature and requires a valid redirect URL and mail delivery configuration if used.
 
 ## Frontend environment
 
@@ -34,7 +34,7 @@ The frontend also accepts the legacy `VITE_SUPABASE_ANON_KEY` variable. Never pu
 
 ## Verification checklist
 
-- Register two separate accounts and confirm each email.
+- Register two separate accounts; each registration should return an active session immediately without email confirmation.
 - Confirm each account receives a different Auth user UUID and profile row.
 - Confirm tenant accounts cannot create or edit listings.
 - Confirm owner accounts can create one listing and only edit/delete their own listing.
