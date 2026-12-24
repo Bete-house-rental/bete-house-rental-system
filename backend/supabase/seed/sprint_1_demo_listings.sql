@@ -56,4 +56,28 @@ begin
     ('BETE Sprint 1 Demo Listing 20 — Gulele Villa', 'SYNTHETIC DEMO DATA — not a real property. Do not contact or visit.', 'Demo address 20', 'Gulele', 'Gulele Hills', 98000, true, false, 4, 3, 240, '1_year_plus', 'rented', '{}', 9.0542, 38.7445, 'https://maps.google.com/?q=9.0542,38.7445', v_owner, 'broker');
 end $$;
 
+
+-- Fail loudly if the demo dataset drifts from Sprint 1 acceptance criteria.
+do $
+declare
+  v_count integer;
+  v_sub_cities integer;
+  v_statuses integer;
+begin
+  select count(*), count(distinct sub_city), count(distinct status)
+    into v_count, v_sub_cities, v_statuses
+  from public.houses
+  where title like 'BETE Sprint 1 Demo Listing %';
+
+  if v_count <> 20 then
+    raise exception 'Sprint 1 demo seed expected 20 rows; found %.', v_count;
+  end if;
+  if v_sub_cities < 5 then
+    raise exception 'Sprint 1 demo seed must cover at least 5 sub-cities; found %.', v_sub_cities;
+  end if;
+  if v_statuses < 3 then
+    raise exception 'Sprint 1 demo seed must include Available, Reserved, and Rented statuses.';
+  end if;
+end $;
+
 commit;
