@@ -38,6 +38,12 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
   const [page, setPage] = useState(1);
   const pageSize = 10;
 
+  // Keep the visible page valid when a new search returns fewer results.
+  useEffect(() => {
+    const lastPage = Math.max(1, Math.ceil(results.length / pageSize));
+    if (page > lastPage) setPage(lastPage);
+  }, [results.length, page, pageSize]);
+
   useEffect(() => setDraftFilters(filters), [filters]);
   useEffect(() => {
     if (!currentUser) setResults(publicPreviews);
