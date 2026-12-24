@@ -38,17 +38,27 @@ export interface User {
 /** The only house fields returned to unauthenticated visitors by the database preview view. */
 export interface PublicHousePreview {
   id: string;
-  images: string[];
+  title: string;
+  titleAm?: string;
+  description: string;
+  descriptionAm?: string;
+  address: string;
   subCity: string;
+  neighborhood: string;
   priceMonthly: number;
-  isGuestHouse: boolean;
   furnished: boolean;
-  stayDurationNote: StayDuration;
-  status: ListingStatus;
+  isGuestHouse: boolean;
   bedrooms: number;
   bathrooms: number;
   areaSqm: number;
-  neighborhood: string;
+  stayDurationNote: StayDuration;
+  status: ListingStatus;
+  images: string[];
+  mapLat: number;
+  mapLng: number;
+  googleMapsUrl: string;
+  ownerName: string;
+  ownerRole: 'broker' | 'owner';
   updatedAt: string;
   createdAt: string;
 }
