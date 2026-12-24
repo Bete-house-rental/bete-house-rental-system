@@ -13,13 +13,14 @@ begin
     into v_owner
   from public.profiles p
   where p.role = 'owner'
-    and p.owner_type = 'landlord'
+    and p.owner_type = 'broker'
+    and p.is_licensed_verified = true
     and nullif(trim(p.phone), '') is not null
   order by p.created_at
   limit 1;
 
   if v_owner is null then
-    raise exception 'No eligible demo landlord profile found. Create a staging landlord account with a contact phone first.';
+    raise exception 'No license-verified demo broker profile found. Create a staging broker account, complete its license review, and add a contact phone first.';
   end if;
 
   delete from public.houses
@@ -60,7 +61,7 @@ begin
     c.map_lng,
     'https://maps.google.com/?q=' || c.map_lat || ',' || c.map_lng,
     v_owner,
-    'owner'::public.user_role
+    'broker'::public.user_role
   from generate_series(1, 1000) as g(n)
   join (
     values
