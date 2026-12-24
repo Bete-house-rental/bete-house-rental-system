@@ -81,6 +81,9 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
     : undefined;
   const posterName = 'ownerName' in displayHouse ? displayHouse.ownerName : poster?.name;
   const posterRole = 'ownerRole' in displayHouse ? displayHouse.ownerRole : displayHouse.postedByRole;
+  const posterIsVerified = 'ownerIsLicensedVerified' in displayHouse
+    ? displayHouse.ownerIsLicensedVerified
+    : Boolean(poster?.isLicensedVerified);
   const isFollowed = followedHouseIds.includes(displayHouse.id);
 
   const existingRequest = currentUser && 'postedById' in displayHouse
@@ -228,10 +231,15 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                   </div>
                   <div>
                     <div className="text-sm font-bold text-slate-900">{posterName || 'Property contact'}</div>
-                    {posterRole === 'broker' ? (
+                    {posterRole === 'broker' && posterIsVerified ? (
                       <div className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {t(language, 'verifiedBroker')}
+                      </div>
+                    ) : posterRole === 'broker' ? (
+                      <div className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
+                        <UserCheck className="h-3.5 w-3.5" />
+                        {language === 'am' ? 'ማረጋገጫ በመጠባበቅ ላይ' : 'Broker verification pending'}
                       </div>
                     ) : (
                       <div className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700">
