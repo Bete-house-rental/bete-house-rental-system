@@ -475,20 +475,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!listing || listing.postedById !== currentUser.id) {
       return { ok: false, error: 'You can only change the status of properties posted by your account.' };
     }
+    if (listing.status === status) return { ok: true };
+    // "rented" is the persisted equivalent of the Occupied status shown in the UI.
+    if (listing.status === 'rented' && status === 'reserved') {
+      return { ok: false, error: 'An occupied property cannot be changed directly to Reserved. Set it to Available first.' };
+    }
 
     const { data, error } = await supabase
       .from('houses')
       .update({ status })
       .eq('id', houseId)
       .eq('posted_by', currentUser.id)
-      .select('id, status')
+      .select('id, status, updated_at')
       .maybeSingle();
 
     if (error) return { ok: false, error: error.message };
     if (!data) return { ok: false, error: 'The property status was not saved. Refresh the page and try again.' };
 
     setHouses((prev) => prev.map((house) => house.id === houseId
-      ? { ...house, status: data.status as ListingStatus, updatedAt: new Date().toISOString() }
+      ? { ...house, status: data.status as ListingStatus, updatedAt: data.updated_at || new Date().toISOString() }
       : house));
     return { ok: true };
   }, [currentUser, houses]);
@@ -502,15 +507,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!Number.isInteger(newPrice) || newPrice < 500 || newPrice > 10000000) {
       return { ok: false, error: 'Monthly rent must be a whole amount between 500 and 10,000,000 ETB.' };
     }
+    if (listing.priceMonthly === newPrice) return { ok: true };
     const { data, error } = await supabase.from('houses')
       .update({ price_monthly: newPrice })
       .eq('id', houseId)
       .eq('posted_by', currentUser.id)
-      .select('id')
+      .select('id, updated_at')
       .maybeSingle();
     if (error) return { ok: false, error: error.message };
     if (!data) return { ok: false, error: 'The price was not saved. Refresh the page and try again.' };
-    setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, priceMonthly: newPrice, updatedAt: new Date().toISOString() } : house));
+    setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, priceMonthly: newPrice, updatedAt: data.updated_at || new Date().toISOString() } : house));
     return { ok: true };
   }, [currentUser, houses]);
 
