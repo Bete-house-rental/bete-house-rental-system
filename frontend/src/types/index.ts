@@ -59,6 +59,7 @@ export interface PublicHousePreview {
   googleMapsUrl: string;
   ownerName: string;
   ownerRole: 'broker' | 'owner';
+  ownerIsLicensedVerified: boolean;
   updatedAt: string;
   createdAt: string;
 }
