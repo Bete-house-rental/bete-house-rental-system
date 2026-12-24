@@ -21,7 +21,7 @@ interface SearchAndBrowseProps {
 
 const demoSteps = [
   { number: '01', title: 'Discover homes', text: 'Search by neighborhood and explore real listing previews.', icon: Search },
-  { number: '02', title: 'See the full picture', text: 'Create an account to view complete property information.', icon: LockKeyhole },
+  { number: '02', title: 'See the full picture', text: 'Open listing details; owner contact information stays private until you sign in.', icon: LockKeyhole },
   { number: '03', title: 'Connect directly', text: 'Send a rental request and keep your conversations in BETE.', icon: MessageCircle },
 ];
 
@@ -260,7 +260,7 @@ export const SearchAndBrowse: React.FC<SearchAndBrowseProps> = ({ onSelectHouse,
                 <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-[11px] font-bold text-teal-800 shadow-sm">{preview.status}</span><span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-slate-700 shadow-sm"><LockKeyhole className="h-4 w-4" /></span>
                 <div className="absolute bottom-3 left-3 rounded-xl bg-white/95 px-3 py-2 shadow-sm"><span className="text-base font-extrabold text-slate-900">{preview.priceMonthly.toLocaleString()} ETB</span><span className="ml-1 text-xs text-slate-500">/ month</span></div>
               </div>
-              <div className="flex items-center justify-between gap-3 p-4"><div><p className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><MapPin className="h-4 w-4 text-teal-700" />{formatSubCity(preview.subCity)}</p><p className="mt-1 text-xs text-slate-500">{preview.isGuestHouse ? 'Guest house' : 'Residential house'} · {preview.furnished ? 'Furnished' : 'Unfurnished'}</p></div><span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-teal-700">Unlock <ArrowRight className="h-3.5 w-3.5" /></span></div>
+              <div className="flex items-center justify-between gap-3 p-4"><div><p className="flex items-center gap-1.5 text-sm font-bold text-slate-900"><MapPin className="h-4 w-4 text-teal-700" />{formatSubCity(preview.subCity)}</p><p className="mt-1 text-xs text-slate-500">{preview.isGuestHouse ? 'Guest house' : 'Residential house'} · {preview.furnished ? 'Furnished' : 'Unfurnished'}</p></div><span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-teal-700">View details <ArrowRight className="h-3.5 w-3.5" /></span></div>
             </button>)}
           </div>
         ) : (
