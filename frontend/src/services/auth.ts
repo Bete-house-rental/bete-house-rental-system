@@ -287,15 +287,41 @@ export async function signOut(): Promise<AuthResult> {
 export async function restoreSession(): Promise<User | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error || !data.session?.user) return null;
+
   const sessionUser = data.session.user;
+
+  // Load the profile before attempting any optional account-finalization work.
+  // A temporary Edge Function/network failure must never destroy a valid
+  // Supabase session and turn a refresh into an unexpected logout.
+  let profile: User | null;
+  try {
+    profile = await fetchUserProfile(sessionUser.id);
+  } catch (profileError) {
+    console.error('BETE session profile restoration failed:', profileError);
+    return null;
+  }
+  if (!profile) {
+    console.error('BETE session exists but its profile row is missing:', sessionUser.id);
+    return null;
+  }
+
   if (sessionUser.user_metadata?.security_questions_required === true) {
     const securitySetup = await callSecuritySetup('finalize', {}, data.session.access_token);
-    if (!securitySetup.ok) { await clearIncompleteAuthSession(); return null; }
-    const metadataUpdate = await supabase.auth.updateUser({ data: { security_questions_required: false, security_setup_nonce: null } });
-    if (metadataUpdate.error) { await clearIncompleteAuthSession(); return null; }
+    if (securitySetup.ok) {
+      const metadataUpdate = await supabase.auth.updateUser({
+        data: { security_questions_required: false, security_setup_nonce: null },
+      });
+      if (metadataUpdate.error) {
+        console.error('BETE security setup metadata finalization failed:', metadataUpdate.error);
+      }
+    } else {
+      // Keep the authenticated session. The security setup can be recovered
+      // without forcing the user through a password sign-in after every refresh.
+      console.error('BETE security-question finalization needs attention:', securitySetup.error);
+    }
   }
-  try { return await fetchUserProfile(sessionUser.id); }
-  catch { await clearIncompleteAuthSession(); return null; }
+
+  return profile;
 }
 
 export async function requestPasswordReset(email: string): Promise<AuthResult> {
