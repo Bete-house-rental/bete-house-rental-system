@@ -13,7 +13,7 @@ import {
   UserRole,
 } from '../types';
 import { supabase } from '../lib/supabase';
-import { fetchUserProfile, requestPasswordReset as sendResetEmail, resendSignupConfirmation as resendSignupEmail, restoreSession, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
+import { fetchUserProfile, requestPasswordReset as sendResetEmail, restoreSession, signIn, signOut, signUp, updateAccountPassword } from '../services/auth';
 import {
   loadWorkspace,
   mapBrokerRequestRow,
@@ -112,14 +112,13 @@ interface AppContextValue {
   authLoading: boolean;
   passwordRecovery: boolean;
   requestPasswordReset: (email: string) => Promise<ActionResult>;
-  resendConfirmationEmail: (email: string) => Promise<ActionResult>;
   updatePassword: (password: string) => Promise<ActionResult>;
   dismissPasswordRecovery: () => void;
   dataLoading: boolean;
   dataError: string | null;
   refreshData: () => Promise<void>;
   login: (email: string, password: string) => Promise<ActionResult<User>>;
-  register: (payload: RegisterPayload) => Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }>;
+  register: (payload: RegisterPayload) => Promise<ActionResult<User>>;
   logout: () => Promise<void>;
   toggleFollowHouse: (houseId: string) => Promise<ActionResult>;
   createHouse: (payload: CreateHousePayload) => Promise<ActionResult<HouseListing>>;
@@ -296,15 +295,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true, data: result.data };
   }, [applyWorkspace]);
 
-  const register = useCallback(async (payload: RegisterPayload): Promise<ActionResult<User> & { requiresEmailConfirmation?: boolean }> => {
+  const register = useCallback(async (payload: RegisterPayload): Promise<ActionResult<User>> => {
     const result = await signUp(payload);
     if (!result.ok) {
       const message = result.error || 'Registration failed.';
       setDataError(message);
       return { ok: false, error: message };
-    }
-    if (result.requiresEmailConfirmation) {
-      return { ok: true, requiresEmailConfirmation: true };
     }
     if (result.data) {
       setCurrentUser(result.data);
@@ -342,12 +338,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   }, []);
 
-
-  const resendConfirmationEmail = useCallback(async (email: string): Promise<ActionResult> => {
-    const result = await resendSignupEmail(email);
-    if (!result.ok) return { ok: false, error: result.error || 'Could not resend the confirmation email.' };
-    return { ok: true };
-  }, []);
 
   const updatePassword = useCallback(async (password: string): Promise<ActionResult> => {
     const result = await updateAccountPassword(password);
@@ -743,7 +733,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     authLoading,
     passwordRecovery,
     requestPasswordReset,
-    resendConfirmationEmail,
     updatePassword,
     dismissPasswordRecovery,
     dataLoading,
@@ -769,7 +758,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
     brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
-    authLoading, passwordRecovery, requestPasswordReset, resendConfirmationEmail, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
+    authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
     sendBrokerMatchRequest, respondToBrokerRequest, sendMessage, markAllNotificationsRead,
