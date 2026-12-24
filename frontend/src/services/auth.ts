@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { User, UserRole } from '../types';
+import { evaluatePassword, validateEmail } from '../utils/authValidation';
 
 interface ProfileRow {
   id: string;
@@ -168,11 +169,17 @@ export async function signUp(input: SignUpInput): Promise<AuthResult<User>> {
   if (!name || !phone || !email || !input.password) {
     return { ok: false, error: 'Complete all required fields.' };
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    return { ok: false, error: 'Enter a valid email address.' };
+  const emailCheck = validateEmail(email);
+  if (!emailCheck.valid) return { ok: false, error: emailCheck.error || 'Enter a valid email address.' };
+  const passwordCheck = evaluatePassword(input.password);
+  if (!passwordCheck.isValid) return { ok: false, error: passwordCheck.error || 'Choose a stronger password.' };
+  if (!['client', 'owner', 'broker'].includes(input.role)) {
+    return { ok: false, error: 'Choose a supported account role.' };
   }
-  if (input.password.length < 8) {
-    return { ok: false, error: 'Your password must contain at least 8 characters.' };
+  if (!Array.isArray(input.securityQuestions) || input.securityQuestions.length !== 3 ||
+      input.securityQuestions.some((item) => !item.questionId?.trim() || !item.answer?.trim()) ||
+      new Set(input.securityQuestions.map((item) => item.questionId)).size !== 3) {
+    return { ok: false, error: 'Choose three different security questions and provide an answer for each.' };
   }
 
   const securitySetupNonce = crypto.randomUUID() + crypto.randomUUID();
