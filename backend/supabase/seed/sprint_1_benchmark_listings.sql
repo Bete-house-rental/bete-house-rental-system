@@ -79,4 +79,20 @@ begin
     on c.city_id = ((g.n - 1) % 10) + 1;
 end $$;
 
+
+-- Confirm the optional benchmark generated exactly 1,000 synthetic rows.
+do $
+declare
+  v_count integer;
+begin
+  select count(*)
+    into v_count
+  from public.houses
+  where title like 'BETE Sprint 1 Benchmark Listing %';
+
+  if v_count <> 1000 then
+    raise exception 'Sprint 1 benchmark expected 1,000 rows; found %.', v_count;
+  end if;
+end $;
+
 commit;
