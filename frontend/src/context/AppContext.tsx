@@ -350,15 +350,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const toggleFollowHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in to follow a listing.' };
     const alreadyFollowing = followedHouseIds.includes(houseId);
-    const query = alreadyFollowing
-      ? supabase.from('house_followers').delete().eq('house_id', houseId).eq('user_id', currentUser.id)
-      : supabase.from('house_followers').insert({ house_id: houseId, user_id: currentUser.id });
-    const { error } = await query;
+    if (alreadyFollowing) {
+      const { error } = await supabase.from('house_followers')
+        .delete()
+        .eq('house_id', houseId)
+        .eq('user_id', currentUser.id);
+      if (error) {
+        setDataError(error.message);
+        return { ok: false, error: error.message };
+      }
+      setFollowedHouseIds((prev) => prev.filter((id) => id !== houseId));
+      return { ok: true };
+    }
+
+    // The composite primary key and ignore-duplicate upsert make rapid or
+    // repeated Follow clicks idempotent instead of surfacing a duplicate-key error.
+    const { error } = await supabase.from('house_followers')
+      .upsert({ house_id: houseId, user_id: currentUser.id }, { onConflict: 'user_id,house_id', ignoreDuplicates: true });
     if (error) {
       setDataError(error.message);
       return { ok: false, error: error.message };
     }
-    setFollowedHouseIds((prev) => alreadyFollowing ? prev.filter((id) => id !== houseId) : [...prev, houseId]);
+    setFollowedHouseIds((prev) => prev.includes(houseId) ? prev : [...prev, houseId]);
     return { ok: true };
   }, [currentUser, followedHouseIds]);
 
