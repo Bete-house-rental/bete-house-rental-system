@@ -74,7 +74,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
         if (active) setDetailError(error instanceof Error ? error.message : 'Could not load full listing details.');
       });
     return () => { active = false; };
-  }, [currentUser?.id, displayHouse.id]);
+  }, [currentUser?.id, house.id]);
 
   const poster = currentUser && 'postedById' in displayHouse
     ? getUserById(displayHouse.postedById)
