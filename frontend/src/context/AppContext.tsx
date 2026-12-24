@@ -494,17 +494,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [currentUser, houses]);
 
   const updateHousePrice = useCallback(async (houseId: string, newPrice: number): Promise<ActionResult> => {
-    if (!Number.isFinite(newPrice) || newPrice <= 0) return { ok: false, error: 'Enter a valid monthly rent.' };
-    const { error } = await supabase.from('houses').update({ price_monthly: newPrice }).eq('id', houseId);
+    if (!currentUser) return { ok: false, error: 'Please sign in to update this property.' };
+    const listing = houses.find((house) => house.id === houseId);
+    if (!listing || listing.postedById !== currentUser.id) {
+      return { ok: false, error: 'You can only update properties posted by your account.' };
+    }
+    if (!Number.isInteger(newPrice) || newPrice < 500 || newPrice > 10000000) {
+      return { ok: false, error: 'Monthly rent must be a whole amount between 500 and 10,000,000 ETB.' };
+    }
+    const { data, error } = await supabase.from('houses')
+      .update({ price_monthly: newPrice })
+      .eq('id', houseId)
+      .eq('posted_by', currentUser.id)
+      .select('id')
+      .maybeSingle();
     if (error) return { ok: false, error: error.message };
+    if (!data) return { ok: false, error: 'The price was not saved. Refresh the page and try again.' };
     setHouses((prev) => prev.map((house) => house.id === houseId ? { ...house, priceMonthly: newPrice, updatedAt: new Date().toISOString() } : house));
     return { ok: true };
-  }, []);
+  }, [currentUser, houses]);
 
   const updateHouse = useCallback(async (
     houseId: string,
     updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>
   ): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in to edit this property.' };
+    const listing = houses.find((house) => house.id === houseId);
+    if (!listing || listing.postedById !== currentUser.id) {
+      return { ok: false, error: 'You can only edit properties posted by your account.' };
+    }
     const payload: Record<string, unknown> = {};
     const columns: [keyof typeof updates, string][] = [
       ['title', 'title'], ['titleAm', 'title_am'], ['description', 'description'], ['descriptionAm', 'description_am'], ['address', 'address'],
@@ -523,17 +541,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (typeof payload.bedrooms === 'number' && (!Number.isInteger(payload.bedrooms) || payload.bedrooms < 0 || payload.bedrooms > 20)) return { ok: false, error: 'Bedrooms must be a whole number between 0 and 20.' };
     if (typeof payload.bathrooms === 'number' && (!Number.isInteger(payload.bathrooms) || payload.bathrooms < 1 || payload.bathrooms > 15)) return { ok: false, error: 'Bathrooms must be a whole number between 1 and 15.' };
     if (typeof payload.area_sqm === 'number' && (!Number.isInteger(payload.area_sqm) || payload.area_sqm < 10 || payload.area_sqm > 5000)) return { ok: false, error: 'Area must be a whole number between 10 and 5,000 m².' };
-    const { data, error } = await supabase.from('houses').update(payload).eq('id', houseId).select('*').single();
+    const { data, error } = await supabase.from('houses').update(payload).eq('id', houseId).eq('posted_by', currentUser.id).select('*').single();
     if (error) return { ok: false, error: error.message };
     const updated = mapHouseRow(data);
     setHouses((previous) => previous.map((house) => house.id === houseId ? updated : house));
     return { ok: true };
-  }, []);
+  }, [currentUser, houses]);
 
   const deleteHouse = useCallback(async (houseId: string): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in to delete this property.' };
     const house = houses.find((item) => item.id === houseId);
-    const { error } = await supabase.from('houses').delete().eq('id', houseId);
+    if (!house || house.postedById !== currentUser.id) {
+      return { ok: false, error: 'You can only delete properties posted by your account.' };
+    }
+    const { data, error } = await supabase.from('houses').delete()
+      .eq('id', houseId)
+      .eq('posted_by', currentUser.id)
+      .select('id')
+      .maybeSingle();
     if (error) return { ok: false, error: error.message };
+    if (!data) return { ok: false, error: 'The property was not deleted. Refresh the page and try again.' };
     setHouses((prev) => prev.filter((item) => item.id !== houseId));
     if (house?.images?.length) {
       const bucketPrefix = '/storage/v1/object/public/property-images/';
@@ -544,7 +571,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (paths.length) await supabase.storage.from('property-images').remove(paths);
     }
     return { ok: true };
-  }, [houses]);
+  }, [currentUser, houses]);
 
   const updateProfile = useCallback(async (updates: Parameters<AppContextValue['updateProfile']>[0]): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in first.' };
