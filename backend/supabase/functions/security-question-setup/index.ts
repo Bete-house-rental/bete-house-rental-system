@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
     }
     if (body.action === 'finalize') {
       const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i,'').trim();
-      if (!token) return json({ok:false,error:'Sign in after confirming your email to finish setup.'},401);
+      if (!token) return json({ok:false,error:'Sign in to finish your security-question setup.'},401);
       const { data:{user}, error:userError } = await admin.auth.getUser(token);
       if (userError || !user?.email) return json({ok:false,error:'Your session is invalid or expired.'},401);
       const emailHash = await sha256(user.email.trim().toLowerCase());
