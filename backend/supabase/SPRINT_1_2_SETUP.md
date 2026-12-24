@@ -13,6 +13,10 @@ For the existing project, run only these additive/hardening migrations in order:
 3. `backend/supabase/migrations/20261219_public_homepage_previews.sql` (grants anonymous users only the preview columns and hides public broker/owner profiles).
 4. `backend/supabase/migrations/20261221_arons_security_hardening.sql` (locks trigger-only notification functions out of the API and ensures the preview view runs with caller permissions).
 5. `backend/supabase/migrations/20261221_secure_signup_questions.sql` (creates the public question catalog plus private pending and completed answer-hash tables; raw answers are never stored).
+6. `backend/supabase/migrations/20261221_public_broker_profiles.sql` (creates the authenticated broker/profile directory view).
+7. `backend/supabase/migrations/20261224_public_search_preview_fields.sql` (adds the non-sensitive fields required by guest search and excludes rented listings from public previews).
+8. `backend/supabase/migrations/20261224_house_numeric_bounds.sql` (enforces Sprint 1 rent, bedroom, bathroom, and area bounds in PostgreSQL).
+9. `backend/supabase/migrations/20261224_public_profiles_invoker_safe.sql` and `backend/supabase/migrations/20261224_public_profiles_private_rpc.sql` (replace the broad SECURITY DEFINER profile view with an invoker view backed by a narrowly scoped helper in the non-exposed `private` schema).
 
 After applying the migration, deploy `backend/supabase/functions/security-question-setup/index.ts` as the `security-question-setup` Supabase Edge Function. Keep `SUPABASE_SERVICE_ROLE_KEY` configured only as an Edge Function secret. New registrations stage PBKDF2-SHA256 answer hashes before account creation; with email confirmation disabled, Supabase returns an authenticated session immediately and the function associates the hashes with that authenticated user. The app does not allow a newly registered account through the sign-in flow until this security setup completes.
 
