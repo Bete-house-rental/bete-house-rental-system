@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Bath,
   BedDouble,
@@ -15,13 +15,14 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { HouseListing } from '../types';
+import { HouseListing, PublicHousePreview } from '../types';
 import { useApp } from '../context/AppContext';
+import { fetchHouseListingById } from '../services/appData';
 import { SUB_CITY_AM, t } from '../i18n/translations';
 import { StatusBadge } from './StatusBadge';
 
 interface HouseDetailModalProps {
-  house: HouseListing;
+  house: HouseListing | PublicHousePreview;
   onClose: () => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
   onOpenMessages: (threadKey?: string) => void;
@@ -50,12 +51,40 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
   const [sentNotice, setSentNotice] = useState(false);
   const [actionError, setActionError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [resolvedHouse, setResolvedHouse] = useState<HouseListing | null>(null);
+  const [detailError, setDetailError] = useState('');
+  const displayHouse = resolvedHouse || house;
+  const isPublicPreview = 'ownerName' in displayHouse;
 
-  const poster = getUserById(house.postedById);
-  const isFollowed = followedHouseIds.includes(house.id);
+  useEffect(() => {
+    setResolvedHouse(null);
+    setDetailError('');
+  }, [house.id]);
 
-  const existingRequest = currentUser
-    ? rentalRequests.find((r) => r.houseId === house.id && r.clientId === currentUser.id)
+  useEffect(() => {
+    if (!currentUser || !('ownerName' in house)) return;
+    let active = true;
+    void fetchHouseListingById(house.id)
+      .then((fullHouse) => {
+        if (!active) return;
+        if (fullHouse) setResolvedHouse(fullHouse);
+        else setDetailError('Listing not found or is no longer available.');
+      })
+      .catch((error) => {
+        if (active) setDetailError(error instanceof Error ? error.message : 'Could not load full listing details.');
+      });
+    return () => { active = false; };
+  }, [currentUser?.id, displayHouse.id]);
+
+  const poster = currentUser && 'postedById' in displayHouse
+    ? getUserById(displayHouse.postedById)
+    : undefined;
+  const posterName = 'ownerName' in displayHouse ? displayHouse.ownerName : poster?.name;
+  const posterRole = 'ownerRole' in displayHouse ? displayHouse.ownerRole : displayHouse.postedByRole;
+  const isFollowed = followedHouseIds.includes(displayHouse.id);
+
+  const existingRequest = currentUser && 'postedById' in displayHouse
+    ? rentalRequests.find((r) => r.houseId === displayHouse.id && r.clientId === currentUser.id)
     : undefined;
 
   const handleRequestSubmit = async (e: React.FormEvent) => {
@@ -67,7 +96,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
     }
     setSubmitting(true);
     try {
-      const result = await sendRentalRequest(house.id, desiredDuration, moveInDate, messageText);
+      const result = await sendRentalRequest(displayHouse.id, desiredDuration, moveInDate, messageText);
       if (!result.ok) {
         setActionError(result.error || 'Could not send your rental request.');
         return;
@@ -83,10 +112,10 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
 
   const handleToggleFollow = async () => {
     setActionError('');
-    const result = await toggleFollowHouse(house.id);
+    const result = await toggleFollowHouse(displayHouse.id);
     if (!result.ok) setActionError(result.error || 'Could not update your saved listings.');
   };
-  const mapEmbedUrl = `https://maps.google.com/maps?q=${house.mapLat},${house.mapLng}&z=15&output=embed`;
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${displayHouse.mapLat},${displayHouse.mapLng}&z=15&output=embed`;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 backdrop-blur-xs sm:p-6">
@@ -94,11 +123,11 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={house.status} size="md" />
+            <StatusBadge status={displayHouse.status} size="md" />
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
-              {house.furnished ? t(language, 'furnished') : t(language, 'unfurnished')}
+              {displayHouse.furnished ? t(language, 'furnished') : t(language, 'unfurnished')}
             </span>
-            {house.isGuestHouse && (
+            {displayHouse.isGuestHouse && (
               <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
                 {t(language, 'guestHouse')}
               </span>
@@ -131,19 +160,20 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
 
         {/* Scrollable Content */}
         <div className="overflow-y-auto p-6">
+          {detailError && <div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">{detailError}</div>}
           {/* Gallery */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div className="lg:col-span-2">
               <div className="h-72 overflow-hidden rounded-2xl bg-slate-100 sm:h-80">
                 <img
-                  src={house.images[activeImg] || house.images[0]}
-                  alt={house.title}
+                  src={displayHouse.images[activeImg] || displayHouse.images[0]}
+                  alt={displayHouse.title}
                   className="h-full w-full object-cover"
                 />
               </div>
-              {house.images.length > 1 && (
+              {displayHouse.images.length > 1 && (
                 <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
-                  {house.images.map((img, idx) => (
+                  {displayHouse.images.map((img, idx) => (
                     <button
                       key={idx}
                       onClick={() => setActiveImg(idx)}
@@ -162,7 +192,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
             <div className="flex flex-col gap-4">
               <div className="rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
                 <div className="text-2xl font-extrabold text-slate-900">
-                  {house.priceMonthly.toLocaleString()} {t(language, 'etb')}
+                  {displayHouse.priceMonthly.toLocaleString()} {t(language, 'etb')}
                   <span className="text-sm font-medium text-slate-500">
                     {' '}
                     {t(language, 'perMonth')}
@@ -171,17 +201,17 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                 <div className="mt-3 grid grid-cols-3 gap-2 border-t border-teal-200/70 pt-3 text-center text-xs">
                   <div className="rounded-xl bg-white p-2">
                     <BedDouble className="mx-auto h-4 w-4 text-teal-600" />
-                    <div className="mt-1 font-bold text-slate-800">{house.bedrooms}</div>
+                    <div className="mt-1 font-bold text-slate-800">{displayHouse.bedrooms}</div>
                     <div className="text-[10px] text-slate-500">{t(language, 'bedrooms')}</div>
                   </div>
                   <div className="rounded-xl bg-white p-2">
                     <Bath className="mx-auto h-4 w-4 text-teal-600" />
-                    <div className="mt-1 font-bold text-slate-800">{house.bathrooms}</div>
+                    <div className="mt-1 font-bold text-slate-800">{displayHouse.bathrooms}</div>
                     <div className="text-[10px] text-slate-500">{t(language, 'bathrooms')}</div>
                   </div>
                   <div className="rounded-xl bg-white p-2">
                     <Maximize2 className="mx-auto h-4 w-4 text-teal-600" />
-                    <div className="mt-1 font-bold text-slate-800">{house.areaSqm}</div>
+                    <div className="mt-1 font-bold text-slate-800">{displayHouse.areaSqm}</div>
                     <div className="text-[10px] text-slate-500">{t(language, 'sqm')}</div>
                   </div>
                 </div>
@@ -194,11 +224,11 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                 </div>
                 <div className="mt-2 flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-full bg-teal-600 text-sm font-bold text-white">
-                    {poster?.name.charAt(0).toUpperCase() || 'B'}
+                    {posterName?.charAt(0).toUpperCase() || 'B'}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-slate-900">{poster?.name}</div>
-                    {house.postedByRole === 'broker' ? (
+                    <div className="text-sm font-bold text-slate-900">{posterName || 'Property contact'}</div>
+                    {posterRole === 'broker' ? (
                       <div className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {t(language, 'verifiedBroker')}
@@ -219,7 +249,12 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                   </div>
                 )}
 
-                {poster && (
+                {isPublicPreview ? (
+                  <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
+                    <Lock className="h-3.5 w-3.5 text-slate-400" />
+                    <span>{currentUser ? 'Loading your contact access…' : 'Sign in to view contact details.'}</span>
+                  </div>
+                ) : poster && (
                   <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">
                     {poster.phonePrivate ? (
                       <>
@@ -241,15 +276,18 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
           {/* Title & Description */}
           <div className="mt-6">
             <h2 className="text-2xl font-extrabold text-slate-900">
-              {language === 'am' && house.titleAm ? house.titleAm : house.title}
+              {language === 'am' && displayHouse.titleAm ? displayHouse.titleAm : displayHouse.title}
             </h2>
             <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-teal-700">
               <MapPin className="h-4 w-4" />
-              {house.address} · {house.neighborhood},{' '}
-              {language === 'am' ? SUB_CITY_AM[house.subCity] || house.subCity : house.subCity}
+              {displayHouse.address} · {displayHouse.neighborhood},{' '}
+              {language === 'am' ? SUB_CITY_AM[displayHouse.subCity] || displayHouse.subCity : displayHouse.subCity}
+            </p>
+            <p className="mt-2 text-xs text-slate-500">
+              {language === 'am' ? 'መጨረሻ የተዘመነው' : 'Last updated'}: {new Date(displayHouse.updatedAt).toLocaleString(language === 'am' ? 'am-ET' : 'en-ET')}
             </p>
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              {language === 'am' && house.descriptionAm ? house.descriptionAm : house.description}
+              {language === 'am' && displayHouse.descriptionAm ? displayHouse.descriptionAm : displayHouse.description}
             </p>
           </div>
 
@@ -260,7 +298,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                 {t(language, 'locationAndMap')}
               </h3>
               <a
-                href={house.googleMapsUrl}
+                href={displayHouse.googleMapsUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-800"
@@ -271,7 +309,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
             </div>
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
               <iframe
-                title={`Google Map - ${house.title}`}
+                title={`Google Map - ${displayHouse.title}`}
                 src={mapEmbedUrl}
                 className="h-60 w-full border-0"
                 loading="lazy"
@@ -300,7 +338,7 @@ export const HouseDetailModal: React.FC<HouseDetailModalProps> = ({
                   {t(language, 'loginToRequestBtn')}
                 </button>
               </div>
-            ) : currentUser.id === house.postedById ? (
+            ) : 'postedById' in displayHouse && currentUser.id === displayHouse.postedById ? (
               <p className="mt-2 text-xs font-semibold text-teal-700">
                 {language === 'am'
                   ? 'ይህ የእርስዎ ቤት ነው — ሁኔታውን እና ዋጋውን በ "የእኔ ገጽ" ማስተካከል ይችላሉ።'
