@@ -563,6 +563,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
                 </div>
 
+              <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-relaxed text-sky-900">
+                <div className="font-bold">Your information and privacy</div>
+                <p className="mt-1">BETE collects your name, email address, phone number, password, selected account role, and the role-specific details you provide to create and manage your account. Your password is handled by Supabase Authentication. We do not collect payment-card or banking information in this registration process. Your phone visibility follows the privacy setting shown below where available.</p>
+              </div>
+
               {/* CLIENT SPECIFIC QUESTIONS + PRIVACY */}
               {selectedRole === 'client' && (
                 <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
