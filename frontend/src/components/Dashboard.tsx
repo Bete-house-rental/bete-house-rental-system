@@ -47,6 +47,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
     rentalRequests,
     brokerRequests,
     followedHouseIds,
+    followedHouseHistory,
+    dismissFollowedHouseHistory,
+    toggleFollowHouse,
     notifications,
     getUserById,
     updateHouseStatus,
@@ -720,9 +723,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </div>
                       </div>
                     </div>
-                    <StatusBadge status={h.status} />
+                    <div className="flex shrink-0 items-center gap-2">
+                      <StatusBadge status={h.status} />
+                      <button
+                        type="button"
+                        aria-label="Unfollow listing"
+                        onClick={(event) => { event.stopPropagation(); void runAction(() => toggleFollowHouse(h.id)); }}
+                        className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:border-rose-200 hover:text-rose-700"
+                      >
+                        Unfollow
+                      </button>
+                    </div>
                   </div>
                 ))}
+              </div>
+            )}
+            {followedHouseHistory.length > 0 && (
+              <div className="mt-5 border-t border-slate-200 pt-4">
+                <h3 className="mb-3 text-xs font-extrabold uppercase tracking-wide text-slate-500">Previously followed · removed listings</h3>
+                <div className="space-y-2">
+                  {followedHouseHistory.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-800">{language === 'am' && item.titleAm ? item.titleAm : item.title}</p>
+                        <p className="mt-1 text-[11px] text-slate-600">
+                          Listing removed by owner · {item.neighborhood || item.subCity || 'Addis Ababa'} · {item.priceMonthly.toLocaleString()} ETB/month
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => void runAction(() => dismissFollowedHouseHistory(item.id))} className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:text-rose-700">
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
