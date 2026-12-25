@@ -20,6 +20,7 @@ create index if not exists house_follow_history_user_removed_idx
   on public.house_follow_history (user_id, removed_at desc);
 
 alter table public.house_follow_history enable row level security;
+grant select, delete on table public.house_follow_history to authenticated;
 
 drop policy if exists "Users can read their own followed-house history" on public.house_follow_history;
 create policy "Users can read their own followed-house history"
