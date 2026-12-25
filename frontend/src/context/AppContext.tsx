@@ -133,7 +133,7 @@ interface AppContextValue {
   updateHousePrice: (houseId: string, newPrice: number) => Promise<ActionResult>;
   updateHouse: (houseId: string, updates: Partial<Pick<HouseListing, 'title' | 'titleAm' | 'description' | 'descriptionAm' | 'address' | 'subCity' | 'neighborhood' | 'priceMonthly' | 'furnished' | 'isGuestHouse' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'stayDurationNote' | 'googleMapsUrl'>>) => Promise<ActionResult>;
   deleteHouse: (houseId: string) => Promise<ActionResult>;
-  updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
+  updateProfile: (updates: Partial<Pick<User, 'name' | 'phone' | 'agencyName' | 'phonePrivate' | 'preferredSubCity' | 'budgetMax' | 'preferredFurnished' | 'preferredDuration' | 'householdSize' | 'ownerSubCity' | 'ownerRentEstimate' | 'operatingSubCities' | 'specialization' | 'allowDirectText' | 'bio' | 'commissionNote'>>) => Promise<ActionResult>;
   getUserById: (id: string) => User | undefined;
   sendRentalRequest: (houseId: string, desiredDuration: string, moveInDate: string, initialMessage: string) => Promise<ActionResult<RentalRequest>>;
   updateRentalRequestStatus: (requestId: string, status: RentalRequest['status']) => Promise<ActionResult>;
@@ -628,9 +628,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const updateProfile = useCallback(async (updates: Parameters<AppContextValue['updateProfile']>[0]): Promise<ActionResult> => {
     if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    if (updates.name !== undefined && !updates.name.trim()) return { ok: false, error: 'Full name is required.' };
+    if (updates.phone !== undefined && !updates.phone.trim()) return { ok: false, error: 'Phone number is required.' };
     const payload: Record<string, unknown> = {};
     const fields: [keyof typeof updates, string][] = [
-      ['name', 'full_name'], ['phone', 'phone'], ['phonePrivate', 'phone_private'],
+      ['name', 'full_name'], ['phone', 'phone'], ['agencyName', 'agency_name'], ['phonePrivate', 'phone_private'],
       ['preferredSubCity', 'preferred_sub_city'], ['budgetMax', 'budget_max'],
       ['preferredFurnished', 'preferred_furnished'], ['preferredDuration', 'preferred_duration'],
       ['householdSize', 'household_size'], ['ownerSubCity', 'owner_sub_city'],
