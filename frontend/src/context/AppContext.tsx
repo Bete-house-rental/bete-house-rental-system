@@ -93,6 +93,11 @@ interface ActionResult<T = void> {
   error?: string;
 }
 
+export interface FollowedHouseHistory {
+  id: string; title: string; titleAm?: string | null; priceMonthly: number; status: string;
+  subCity?: string | null; neighborhood?: string | null; removedAt: string;
+}
+
 interface AppContextValue {
   language: Language;
   toggleLanguage: () => void;
@@ -106,6 +111,8 @@ interface AppContextValue {
   messages: ChatMessage[];
   notifications: AppNotification[];
   followedHouseIds: string[];
+  followedHouseHistory: FollowedHouseHistory[];
+  dismissFollowedHouseHistory: (historyId: string) => Promise<ActionResult>;
   filters: SearchFilters;
   setFilters: React.Dispatch<React.SetStateAction<SearchFilters>>;
   resetFilters: () => void;
@@ -162,6 +169,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [followedHouseIds, setFollowedHouseIds] = useState<string[]>([]);
+  const [followedHouseHistory, setFollowedHouseHistory] = useState<FollowedHouseHistory[]>([]);
   const [filters, setFilters] = useState<SearchFilters>(DEFAULT_FILTERS);
   const [authLoading, setAuthLoading] = useState(true);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
@@ -282,6 +290,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     };
   }, [currentUser?.id]);
 
+  useEffect(() => {
+    let active = true;
+    const loadFollowHistory = async () => {
+      if (!currentUser) { setFollowedHouseHistory([]); return; }
+      const { data, error } = await supabase.from('house_follow_history')
+        .select('id,title,title_am,price_monthly,status,sub_city,neighborhood,removed_at')
+        .eq('user_id', currentUser.id).order('removed_at', { ascending: false });
+      if (!active) return;
+      if (error) { if (!error.message.toLowerCase().includes('does not exist')) setDataError(error.message); return; }
+      setFollowedHouseHistory((data || []).map((row: any) => ({
+        id: row.id, title: row.title, titleAm: row.title_am, priceMonthly: Number(row.price_monthly),
+        status: row.status, subCity: row.sub_city, neighborhood: row.neighborhood, removedAt: row.removed_at,
+      })));
+    };
+    void loadFollowHistory();
+    return () => { active = false; };
+  }, [currentUser?.id]);
+
+  const dismissFollowedHouseHistory = useCallback(async (historyId: string): Promise<ActionResult> => {
+    if (!currentUser) return { ok: false, error: 'Please sign in first.' };
+    const { error } = await supabase.from('house_follow_history').delete().eq('id', historyId).eq('user_id', currentUser.id);
+    if (error) return { ok: false, error: error.message };
+    setFollowedHouseHistory((previous) => previous.filter((item) => item.id !== historyId));
+    return { ok: true };
+  }, [currentUser]);
   const getUserById = useCallback((id: string) => users.find((user) => user.id === id), [users]);
 
   const login = useCallback(async (email: string, password: string): Promise<ActionResult<User>> => {
@@ -788,6 +821,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     messages,
     notifications,
     followedHouseIds,
+    followedHouseHistory,
+    dismissFollowedHouseHistory,
     filters,
     setFilters,
     resetFilters,
@@ -819,7 +854,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     markAllNotificationsRead,
   }), [
     language, toggleLanguage, setLanguage, users, currentUser, houses, publicPreviews, rentalRequests,
-    brokerRequests, messages, notifications, followedHouseIds, filters, resetFilters,
+    brokerRequests, messages, notifications, followedHouseIds, followedHouseHistory, dismissFollowedHouseHistory, filters, resetFilters,
     authLoading, passwordRecovery, requestPasswordReset, updatePassword, dismissPasswordRecovery, dataLoading, dataError, refreshData, login, register, logout,
     toggleFollowHouse, createHouse, updateHouseStatus, updateHousePrice, updateHouse, deleteHouse,
     updateProfile, getUserById, sendRentalRequest, updateRentalRequestStatus,
