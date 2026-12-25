@@ -9,6 +9,7 @@ import { BrokersDirectory } from './components/BrokersDirectory';
 import { BrokerMatcherModal } from './components/BrokerMatcherModal';
 import { PostHouseModal } from './components/PostHouseModal';
 import { Dashboard } from './components/Dashboard';
+import { FollowedHousesPage } from './components/FollowedHousesPage';
 import { MessagesPanel } from './components/MessagesPanel';
 import { PasswordRecoveryPanel } from './components/PasswordRecoveryPanel';
 import { t } from './i18n/translations';
@@ -28,7 +29,7 @@ const BeteAppContent: React.FC = () => {
 
   const toggleTheme = () => setTheme((current) => current === 'light' ? 'dark' : 'light');
   const { language, currentUser, houses, dataLoading, dataError, passwordRecovery } = useApp();
-  const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages'>(
+  const [activeView, setActiveView] = useState<'browse' | 'dashboard' | 'brokers' | 'messages' | 'followed'>(
     'browse'
   );
   const [selectedHouse, setSelectedHouse] = useState<HouseListing | PublicHousePreview | null>(null);
@@ -91,6 +92,10 @@ const BeteAppContent: React.FC = () => {
             onOpenMatcher={() => setShowMatcher(true)}
             onOpenMessages={handleOpenMessages}
           />
+        )}
+
+        {activeView === 'followed' && currentUser && (
+          <FollowedHousesPage onSelectHouse={(h) => setSelectedHouse(h)} onBrowse={() => setActiveView('browse')} />
         )}
 
         {activeView === 'messages' && currentUser && (
