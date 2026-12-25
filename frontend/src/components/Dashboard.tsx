@@ -721,6 +721,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <div className="text-xs font-extrabold text-teal-700">
                           {h.priceMonthly.toLocaleString()} {t(language, 'etb')}
                         </div>
+                        <div className="mt-0.5 text-[10px] text-slate-500">
+                          Updated {new Date(h.updatedAt).toLocaleString()}
+                        </div>
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
