@@ -4,6 +4,7 @@ import {
   Building2,
   Globe,
   Home,
+  Heart,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -17,8 +18,8 @@ import { useApp } from '../context/AppContext';
 import { t } from '../i18n/translations';
 
 interface NavbarProps {
-  activeView: 'browse' | 'dashboard' | 'brokers' | 'messages';
-  onNavigate: (view: 'browse' | 'dashboard' | 'brokers' | 'messages') => void;
+  activeView: 'browse' | 'dashboard' | 'brokers' | 'messages' | 'followed';
+  onNavigate: (view: 'browse' | 'dashboard' | 'brokers' | 'messages' | 'followed') => void;
   onOpenAuth: (mode: 'login' | 'signup') => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
@@ -106,6 +107,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
                 {currentUser?.role === 'client' ? 'My rental journey' : currentUser?.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
               </button>
 
+              <button
+                onClick={() => onNavigate('followed')}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                  activeView === 'followed' ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Heart className="h-4 w-4" />
+                Followed Houses
+              </button>
               <button
                 onClick={() => onNavigate('messages')}
                 className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${
@@ -289,6 +299,14 @@ export const Navbar: React.FC<NavbarProps> = ({ activeView, onNavigate, onOpenAu
               }`}
             >
               {currentUser?.role === 'client' ? 'My rental journey' : currentUser?.role === 'owner' ? 'Property workspace' : 'Broker workspace'}
+            </button>
+            <button
+              onClick={() => onNavigate('followed')}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                activeView === 'followed' ? 'bg-teal-600 text-white' : 'text-slate-600'
+              }`}
+            >
+              Followed
             </button>
             <button
               onClick={() => onNavigate('messages')}
