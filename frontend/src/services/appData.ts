@@ -32,6 +32,7 @@ const mapPublicProfile = (row: Row): User => ({
   name: row.full_name || 'Bete member',
   email: row.email || '',
   phone: row.phone || '',
+  agencyName: row.agency_name || undefined,
   createdAt: row.created_at || new Date().toISOString(),
   phonePrivate: Boolean(row.phone_private),
   licenseNumber: row.license_number || undefined,
