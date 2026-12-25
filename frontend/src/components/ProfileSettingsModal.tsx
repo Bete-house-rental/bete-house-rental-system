@@ -11,6 +11,7 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ onCl
   const { language, currentUser, updateProfile } = useApp();
   const [name, setName] = useState(currentUser?.name || '');
   const [phone, setPhone] = useState(currentUser?.phone || '');
+  const [agencyName, setAgencyName] = useState(currentUser?.agencyName || '');
   const [phonePrivate, setPhonePrivate] = useState(Boolean(currentUser?.phonePrivate));
   const [preferredSubCity, setPreferredSubCity] = useState(currentUser?.preferredSubCity || 'Bole');
   const [budgetMax, setBudgetMax] = useState(String(currentUser?.budgetMax || 45000));
@@ -39,10 +40,13 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ onCl
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
+    if (!name.trim() || !phone.trim()) { setError('Full name and phone number are required.'); return; }
+    if (phone.trim().replace(/[^0-9+]/g, '').length < 7) { setError('Enter a valid phone number.'); return; }
     setSaving(true);
     const result = await updateProfile({
       name: name.trim(),
       phone: phone.trim(),
+      agencyName: agencyName.trim(),
       phonePrivate,
       ...(currentUser.role === 'client'
         ? {
@@ -94,6 +98,18 @@ export const ProfileSettingsModal: React.FC<ProfileSettingsModalProps> = ({ onCl
             </label>
           </div>
 
+          <label className="block text-xs font-semibold text-slate-700">
+            Agency name
+            <input value={agencyName} onChange={(event) => setAgencyName(event.target.value)} placeholder="Your agency or company (optional)" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal" />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-700">Email address
+              <input value={currentUser.email} readOnly disabled className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal text-slate-500" />
+            </label>
+            <label className="text-xs font-semibold text-slate-700">Account role
+              <input value={currentUser.role} readOnly disabled className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-normal capitalize text-slate-500" />
+            </label>
+          </div>
           <label className="flex items-center gap-2 text-xs font-medium text-slate-700">
             <input type="checkbox" checked={phonePrivate} onChange={(event) => setPhonePrivate(event.target.checked)} className="h-4 w-4 accent-teal-600" />
             Keep my phone number private from public profile viewers
